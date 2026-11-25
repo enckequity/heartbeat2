@@ -35,7 +35,6 @@ RETRY_DELAYS = (30,60,300,900,3600)
 PROBES_PER_TICK = 16
 OUTAGE_GAP_S = 60     # a longer gap between ticks means the gateway or the poller was down (#230)
 OUTAGES_KEPT = 50
-KEEP_WARM_NOTICE_AFTER = 7200  # keep-warm unable to ping this long is worth one line to the owner (#234)
 BACKEND_RESEND_MIN_AGE_S = 30
 BACKEND_RESEND_SAMPLE_GAP_S = 5  # One default Runtime tick, measured on the monotonic clock.
 FINAL_SKIP_REASONS = frozenset({'unanswered','asleep','daily_model_cap','daily_cost_cap','daily_message_cap','dm_only','destination_changed',
@@ -597,7 +596,6 @@ class Poller:
             with s.atomic():
                 for w in s.list_wakes(): self.terminal_one_shot(w)
                 self.own_time()
-                self.keep_warm()
                 self.times()
                 self.silence()
                 if now-float(s.get_meta('last_gc_at') or 0)>=3600:
@@ -1171,55 +1169,6 @@ class Poller:
                 s.cas_wake(w.id,w.status,expected_version=w.version,status='active',status_reason='',
                            next_due_at=now,armed_session_id=session.current_session_id,trigger_json=trigger)
 
-    def keep_warm(self):
-        """Queue one silent ping per cache touch, just before the chat's prompt cache would expire (#163)."""
-        for w in self.store.list_wakes(status='active'):
-            if is_keep_warm(w): self.evaluate(w,lambda w=w:self._keep_warm(w))
-
-    def keep_warm_blocked(self,w,plan,route=''):
-        """Tell the owner once when keep-warm can't ping for a reason other than rest or a small context (#234): one line on
-        their own next message, after it has lasted two hours on this route. A new kind of reason tells them again."""
-        key,card='keep_warm_blocked:'+w.id,'card:'+w.id
-        kind=plan.get('blocked') or ''
-        old=json.loads(self.store.get_meta(key) or '{}')
-        pending=bool(old) and self.store.get_meta(card)==old.get('reason')  # our line, not shown yet
-        if old and route and old.get('route') and old['route']!=route:
-            # A model switch is a new route: it gets its own two hours, and the old route's unshown line goes (review).
-            # No route yet (/new clears it until the next model call) or state without one (0.4.32) is not a switch.
-            self.store.set_meta(key,'')
-            if pending: self.store.set_meta(card,'')
-            old,pending={},False
-        if kind:
-            now=self.clock.now()
-            since=old.get('since',now) if old.get('kind')==kind else now
-            told=old.get('told',False) if old.get('kind')==kind else False
-            # A route still learning after a model switch is not news: tell the owner once it has lasted two hours (review).
-            due=not told and now-since>=KEEP_WARM_NOTICE_AFTER
-            self.store.set_meta(key,json.dumps({'kind':kind,'reason':plan['reason'],'since':since,'told':told or due,'route':route}))
-            # The same kind with new numbers only refreshes a line not yet shown; a new kind drops it and waits its own two
-            # hours, so the owner isn't told twice (review).
-            if due or (pending and old.get('kind')==kind): self.store.set_meta(card,plan['reason'])
-            elif pending: self.store.set_meta(card,'')
-        elif old and 'due_at' in plan:
-            # Cleared only when a ping is planned again: rest or a small context in between doesn't make it tell again (review).
-            self.store.set_meta(key,'')
-            if pending: self.store.set_meta(card,'')
-
-    def _keep_warm(self,w):
-        from .cache import keep_warm_plan, keep_warm_key
-        s,now=self.store,self.clock.now()
-        session=s.get_session(w.session_key)
-        if session is None or session.platform not in MESSAGING_PLATFORMS: return
-        plan=keep_warm_plan(s,session,self.policy,now)
-        self.keep_warm_blocked(w,plan,session.last_route or '')
-        due=plan.get('due_at')
-        if due!=w.next_due_at:
-            if not s.cas_wake(w.id,'active',expected_version=w.version,next_due_at=due): return
-            w=s.get_wake(w.id)
-        if due is None or now<due: return
-        if any(o.state in {'pending','claimed','started'} for o in s.list_occurrences(w.id)): return
-        s.add_occurrence(w.id,keep_warm_key(plan['touch']))
-
     def silence(self):
         s,now=self.store,self.clock.now()
         if not self.policy.source_silence: return
@@ -1279,10 +1228,8 @@ class Poller:
             refusal=self.own_time_refusal(s if s is not None else w,w.session_key)
             if refusal in {'chat_off','not_opted_in'}: return refusal,False,None
         elif is_keep_warm(w):
-            from .cache import keep_warm_plan, keep_warm_key
-            plan=keep_warm_plan(self.store,s,self.policy,now)
-            # A real turn since this ping was queued already warmed the cache, or the cache went cold, or the chat rests.
-            if 'due_at' not in plan or o.dedupe_key!=keep_warm_key(plan['touch']): return 'keep_warm_not_needed',False,None
+            # TeamShift: /pulse warm is removed; its pings ran outside the turn and spend caps, so none ever runs.
+            return 'keep_warm_not_available',False,None
         elif w.trigger_json.get('report_back'):
             if not self.store.held_reports(w.session_key): return 'nothing_to_report',False,None
         elif w.trigger_json.get('builtin'):

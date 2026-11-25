@@ -491,7 +491,7 @@ class Policy:
         if wake.trigger_json.get('own_time') and action in {'pause','cancel','off'}:
             return Gate(False, 'builtin_settings_owned', 'Own time is set in Settings (own_time_hours).')
         if is_keep_warm(wake):
-            return Gate(False, 'builtin_settings_owned', 'Keep-warm is the owner\'s: they turn it on and off with /pulse warm on|off.')
+            return Gate(False, 'builtin_settings_owned', 'Keep-warm is not available.')
         if wake.role and babysit:
             return Gate(False, 'role_not_babysit')
         if wake.creator == "user" and not wake.role and created_in != "human_turn":

@@ -44,7 +44,6 @@ Results include a `cache` line. Choose intervals it marks warm, respecting floor
 - The Codex OAuth route is reported as unknown until learned. Other routes learn from warm/cold gaps; an unknown TTL is not a guarantee.
 - An interval just over the TTL rewrites the prefix every time and costs the most per hour. Cold becomes cheaper again at roughly 16h on Claude 1h and about 5h on GPT-6.x.
 - Owner wakes, cron and anchored repeats are never snapped, but their cache effect is shown.
-- Keep-warm is the owner's: on a long chat they can type `/pulse warm on` to keep its cache warm with tiny silent pings while they're active. If cold starts come up, tell them about it; you can't turn it on or off. Why it pays: a ping is a cache read, and the cold start it prevents is a cache write of the whole prompt. On a 1-hour Claude cache that is about 40 to 1 (for example, about $0.09 against $3.60 on a 450,000-token prompt at $0.20 and $8 per million tokens), so a few prevented cold starts pay for many pings. It skips small prompts and pauses when the owner is away. A keep-warm turn asks for exactly `[SILENT]`: reply with that, call no tools and do no work.
 
 ## Kinds
 
@@ -56,7 +55,7 @@ Results include a `cache` line. Choose intervals it marks warm, respecting floor
 
 Messaging-gateway conversations are supported: DMs by default, plus groups and topics when allowed. In an ungranted Telegram group or topic, tell the owner to type `/pulse allow here` in that chat. Hermes must list their Telegram ID in `group_allow_admin_from`. Never try to grant access yourself or edit configuration. In a granted chat, people Hermes admits can ask you to arm wakes and watchers. With the group admin list set, Hermes limits `/pulse` commands to group admins unless the operator allows `pulse` for users.
 
-Desktop and TUI sessions also support wakes on Hermes 0.23+ hosts with local-session plugin injection, with the same consent and limits. CLI and API-server sessions are refused; relay the returned explanation. Wakes wait while the app session is retired and retry after the conversation reopens (subject to expiry and limits). Hermes may keep a disconnected session live briefly, so a wake can run unseen during that grace period. App-session replies stream into the window even when silent or message-held: when not notifying, or whenever messages are held, reply with exactly `[SILENT]` and nothing else. Nothing is pushed to a phone. Keep-warm (`/pulse warm`) is messaging-only.
+Desktop and TUI sessions also support wakes on Hermes 0.23+ hosts with local-session plugin injection, with the same consent and limits. CLI and API-server sessions are refused; relay the returned explanation. Wakes wait while the app session is retired and retry after the conversation reopens (subject to expiry and limits). Hermes may keep a disconnected session live briefly, so a wake can run unseen during that grace period. App-session replies stream into the window even when silent or message-held: when not notifying, or whenever messages are held, reply with exactly `[SILENT]` and nothing else. Nothing is pushed to a phone.
 - The tool chooses this session; never supply a destination or model.
 - If the injection consent YAML is missing, show the returned YAML.
 - Respect reported clamps, and never write plugin settings to widen bounds. Proposed items need `/pulse ok`.

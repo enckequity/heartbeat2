@@ -23,7 +23,7 @@ HELP = ('/pulse status | desk | list [all] | ledger [7d] | why <id> | add in 2h 
         'add every 1d at 09:00 <note> | add when silent 24h <note> | '
         'role every 1d [at 09:00] <charter> | role self <charter> | budget <id> <n>/day | '
         'run <id> (queue now, usual checks) | test <id> (preview, nothing sent) | '
-        'pause|resume|cancel <id|all> [for 3d] | off|on | warm on|off (keep this chat\'s cache warm) | owntime on|off | '
+        'pause|resume|cancel <id|all> [for 3d] | off|on | owntime on|off | '
         'quiet <22:00-07:30|off|default|for 3h> | ok|keep|slow|stop|watch <id>')
 
 
@@ -456,7 +456,7 @@ def _grant_command(runtime, action, proof, source):
         return (f'{status} Cancelled {pending} pending occurrences and fenced {claimed} queued turns. '
                 f'Cleared own time and keep-warm opt-ins for {len(sessions)} sessions. An already-started reply may finish.')
     return ('HeartBeat is now on in this chat (only here). People here can arm wakes and watchers through the agent. '
-            'Hermes limits /pulse commands, including turning on own time and paid keep-warm, to group admins unless '
+            'Hermes limits /pulse commands, including turning on own time, to group admins unless '
             'the operator allows pulse for users. HeartBeat treats them as the owner here.\n'
             "In a group without topics, /pulse off stops only the sender's own items with the default per-person sessions. "
             "The owner's /pulse revoke here stops the whole chat.\n"
@@ -536,7 +536,6 @@ def handle(raw_args, runtime, *, proof=None, source=None):
         cache_line=engine.tool.cache_result(preview) if preview and preview.session_key==key else ''
         wake_cache=engine.cache_line(preview) if preview and preview.session_key==key else ''
         if action in {'add','role'}: return _add(engine,session,rest,role=action=='role')
-        if action == 'warm' and rest in {'','on','off'}: return _warm(engine,key,rest)
         if action == 'owntime' and rest in {'','on','off'}: return _owntime(engine,key,rest)
         with engine.store.atomic():
             session=engine.store.get_session(key)
@@ -599,7 +598,7 @@ def handle(raw_args, runtime, *, proof=None, source=None):
                          f'Active items: {sum(w.status=="active" for w in active)} · next due: {_time(engine,next_due)}',
                          # What the create limits count: active and proposed items, not the check-in, own time or keep-warm (#171).
                          f'Limits: {used} of {engine.policy.max_active} items in this chat, {profile_used} of {engine.policy.max_active_profile} in this profile '
-                         "(check-in, own time and keep-warm don't count; the owner can raise max_active / max_active_profile in settings)"]
+                         "(check-in and own time don't count; the owner can raise max_active / max_active_profile in settings)"]
                 if engine.policy.asleep(session,engine.clock.now()):
                     lines.append(f'Asleep: no message from you for {engine.policy.sleep_after_days}+ days, so your agent\'s own wakes, roles '
                                  'and own time are not running and its watchers hold their results; all resume when you write '
@@ -616,8 +615,6 @@ def handle(raw_args, runtime, *, proof=None, source=None):
                 if notice: lines.append(notice)
                 held=sum(o.held_since is not None or bool(engine.store.get_meta('held_since:'+o.id))
                          for o in engine.store.list_occurrences(session_key=key,state='pending'))
-                kw=engine.store.get_wake(keep_warm_id(key))
-                if kw is not None and kw.status in {'active','paused'}: lines.append(_keep_warm_line(engine,session,kw,warm))
                 from .desk import cost_line
                 cost=cost_line(engine.store,key,engine.policy.resolved_timezone(),engine.policy)
                 if cost: lines.append(cost)
@@ -736,7 +733,7 @@ def _transition(engine,session,wake,action,seconds):
     if wake.status in FINISHED_STATUSES:
         raise ValueError('item is terminal')
     if is_keep_warm(wake) and action not in {'pause','cancel','stop'}:
-        raise ValueError('keep-warm is turned on with /pulse warm on and off with /pulse warm off')
+        raise ValueError('keep-warm is not available; cancel it')
     if action in {'keep','slow'}:
         if wake.status!='paused' or not wake.status_reason.startswith('governor:'):
             raise ValueError('keep/slow answer a governor card; use /pulse resume')
@@ -777,24 +774,8 @@ def _transition(engine,session,wake,action,seconds):
     return output
 
 
-def keep_warm_id(session_key):
-    import hashlib
-    return 'warm_'+hashlib.sha256(session_key.encode()).hexdigest()[:16]
-
-
 def _no_ping_reason(engine, wake):
     return cache.no_ping_reason(engine.store, engine.store.get_session(wake.session_key), engine.policy, engine.clock.now())
-
-
-def _keep_warm_line(engine, session, wake, counts):
-    pings = counts.get('model_turns', 0)
-    spend = (f' · ~${counts.get("cost_microusd",0)/1e6:.2f}' if pings and not counts.get('unpriced_calls',0) else '')
-    head = f'Keep-warm: {"on" if wake.status=="active" else "paused"} · pings today {pings}{spend}'
-    if wake.status != 'active': return head + ' · /pulse warm on turns it back on'
-    plan = cache.keep_warm_plan(engine.store, session, engine.policy, engine.clock.now())
-    if 'due_at' in plan:
-        return head + f' · next ping {_time(engine,plan["due_at"])} (cache {cache.minutes(plan["ttl"])}) · it pauses after {engine.policy.keep_warm_idle_hours}h without a message from you'
-    return head + ' · no ping now: ' + plan['reason']
 
 
 def own_time_label(engine, key):
@@ -861,66 +842,3 @@ def _owntime(engine, key, rest):
         label = own_time_label(engine, key)
     if rest: engine.signal()  # The next check re-arms this chat's own time after on.
     return 'Own time: ' + label
-
-
-def _warm(engine, key, rest):
-    """/pulse warm on|off: the owner's per-chat cache keep-warm (#163). Silent pings; the owner pays for them, so only they turn it on."""
-    wid = keep_warm_id(key)
-    with engine.store.atomic():
-        session, now = engine.store.get_session(key), engine.clock.now()
-        if dm_only_refuses(engine.store,engine.policy,session): return _off_hint(session)
-        wake = engine.store.get_wake(wid)
-        if rest == '':
-            if wake is None or wake.status not in {'active','paused'}: return 'Keep-warm is off for this chat. /pulse warm on turns it on.'
-            return _keep_warm_line(engine, session, wake, engine.store.get_ledger(local_day(now,engine.policy.resolved_timezone()),wid) or {})
-        if rest == 'off':
-            if wake is None or wake.status not in {'active','paused'}: return 'Keep-warm is already off for this chat.'
-            if not engine.store.cas_wake(wid,wake.status,expected_version=wake.version,status='cancelled',status_reason='command'):
-                raise ValueError('concurrent item change')
-            engine.cancel_occurrences(wid,'cancelled')
-            engine.store.set_meta('card:'+wid,'')
-            engine.store.set_meta('keep_warm_blocked:'+wid,'')  # #234: a later /pulse warm on starts its two hours afresh
-            engine.signal()
-            return 'Keep-warm is off for this chat.'
-        if session.platform not in MESSAGING_PLATFORMS:
-            raise ValueError('Keep-warm needs a messaging chat: a closed app window makes it pointless.')
-        if not session.enabled: raise ValueError('this chat is off; use /pulse on')
-        gate = engine.policy.creation_gate(session_key=key, platform=session.platform, chat_type=session.chat_type,
-            allow_gateway_injection=engine.injection_allowed(), creator='user', kind='self', store=engine.store, session=session)
-        # Keep-warm takes no active-wake slot: only the consent and destination checks apply.
-        if not gate.allowed and gate.reason not in {'max_active','global_max_active'}:
-            raise ValueError(gate.reason + ('\n'+gate.detail if gate.detail else ''))
-        if wake is None:
-            engine.store.create_wake(Wake(key, 'Keep the prompt cache warm.', 'self', id=wid,
-                armed_session_id=session.current_session_id,
-                creator='user', created_in='command', title='Keep-warm', reason='You turned on keep-warm (/pulse warm on).',
-                trigger_json={'builtin':True,'keep_warm':True}, **_armed_destination(session)))
-        elif wake.status != 'active':
-            if not engine.store.cas_wake(wid,wake.status,expected_version=wake.version,status='active',status_reason='',
-                                         armed_session_id=session.current_session_id,error_streak=0,next_due_at=None,
-                                         **_armed_destination(session)):
-                raise ValueError('concurrent item change')
-            engine.store.set_meta('card:'+wid,'')
-            engine.store.set_meta('keep_warm_blocked:'+wid,'')
-        else:
-            _bind_builtin_destination(engine,wake,session)
-        cache.clear_cold_pings(engine.store, key)  # The owner asked again: earlier cold pings don't hold it off (#228).
-        plan = cache.keep_warm_plan(engine.store, session, engine.policy, now)
-    engine.signal()
-    lines = [f'Keep-warm is on for this chat ({wid}). While you\'re writing here, a tiny silent ping just before the prompt cache '
-             f'expires keeps it warm, so your next message reads the cache instead of rewriting it. It pauses after '
-             f'{engine.policy.keep_warm_idle_hours}h without a message from you and resumes when you write. /pulse warm off stops it.']
-    prefix = session.last_prompt_tokens or 0
-    if 'due_at' in plan:
-        # Pricing may fetch metadata: outside the store transaction.
-        read = cold = None
-        try:
-            read = cache.cost(session.last_route, prompt=prefix, read=prefix, ttl=plan['ttl'])
-            cold = cache.cost(session.last_route, prompt=prefix, written=prefix, ttl=plan['ttl'])
-        except Exception:
-            pass
-        price = f' · a ping ~${read:.2f} vs a cold start ~${cold:.2f}' if read is not None and cold is not None else ''
-        lines.append(f'Cache {cache.minutes(plan["ttl"])} · context {prefix} tokens{price} · next ping {_time(engine,plan["due_at"])}')
-    else:
-        lines.append('No ping now: '+plan['reason']+'.')
-    return '\n'.join(lines)
