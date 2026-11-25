@@ -125,7 +125,7 @@ config_schema:
     type: int
     default: 0
     label: "Sleep the agent's wakes after days without your message"
-    description: "0 is off. After this many days with no message from you in a chat, the agent's own wakes, roles, own time and watchers there run no turn until you write again (a /pulse command doesn't count). Its one-time reminders are dropped; its watchers keep checking and hold one result for your return, unless they expire first. Your own wakes, one-time reminders and watchers you asked for, and the keep-warm, still run; recurring reminders the agent arms for you sleep too. Set it longer than the check-in hours, or the built-in check-in never fires."
+    description: "0 is off. After this many days with no message from you in a chat, the agent's own wakes, roles, own time and watchers there run no turn until you write again (a /pulse command doesn't count). Its one-time reminders are dropped; its watchers keep checking and hold one result for your return, unless they expire first. Your own wakes, one-time reminders and watchers you asked for still run; recurring reminders the agent arms for you sleep too. Set it longer than the check-in hours, or the built-in check-in never fires."
   min_interval_minutes:
     type: int
     default: 15
@@ -152,7 +152,7 @@ config_schema:
     min: 0
     max: 1000
     label: "Active wakes per chat"
-    description: "Active or proposed wakes and watchers in one chat. Check-ins, own time and keep-warm don't count. Turns and messages have their own daily limits."
+    description: "Active or proposed wakes and watchers in one chat. Check-ins and own time don't count. Turns and messages have their own daily limits."
   max_active_profile:
     type: int
     default: 200
@@ -175,20 +175,6 @@ config_schema:
     default: false
     label: "Check in after a long silence"
     description: "Off by default. One check-in per silence, with how to turn it off."
-  keep_warm_idle_hours:
-    type: int
-    default: 12
-    min: 1
-    max: 168
-    label: "Keep-warm pauses after (hours without your messages)"
-    description: "For chats where you turned on /pulse warm: pings stop once you haven't written for this long, and start again when you do."
-  keep_warm_min_tokens:
-    type: int
-    default: 20000
-    min: 0
-    max: 10000000
-    label: "Keep-warm smallest context (tokens)"
-    description: "No ping while the chat's prompt is smaller than this: a cold start is cheap then."
   checkin_after_hours:
     type: int
     default: 24

@@ -347,7 +347,6 @@ class Poller:
             with s.atomic():
                 for w in s.list_wakes(): self.terminal_one_shot(w)
                 self.own_time()
-                self.keep_warm()
                 self.times()
                 self.silence()
                 if now-float(s.get_meta('last_gc_at') or 0)>=3600:
@@ -729,25 +728,6 @@ class Poller:
                 s.cas_wake(w.id,w.status,expected_version=w.version,status='active',status_reason='',
                            next_due_at=now,armed_session_id=session.current_session_id,trigger_json=trigger)
 
-    def keep_warm(self):
-        """Queue one silent ping per cache touch, just before the chat's prompt cache would expire (#163)."""
-        for w in self.store.list_wakes(status='active'):
-            if is_keep_warm(w): self.evaluate(w,lambda w=w:self._keep_warm(w))
-
-    def _keep_warm(self,w):
-        from .cache import keep_warm_plan, keep_warm_key
-        s,now=self.store,self.clock.now()
-        session=s.get_session(w.session_key)
-        if session is None or session.platform not in MESSAGING_PLATFORMS: return
-        plan=keep_warm_plan(s,session,self.policy,now)
-        due=plan.get('due_at')
-        if due!=w.next_due_at:
-            if not s.cas_wake(w.id,'active',expected_version=w.version,next_due_at=due): return
-            w=s.get_wake(w.id)
-        if due is None or now<due: return
-        if any(o.state in {'pending','claimed','started'} for o in s.list_occurrences(w.id)): return
-        s.add_occurrence(w.id,keep_warm_key(plan['touch']))
-
     def silence(self):
         s,now=self.store,self.clock.now()
         if not self.policy.source_silence: return
@@ -807,10 +787,8 @@ class Poller:
             refusal=self.own_time_refusal(s if s is not None else w,w.session_key)
             if refusal in {'chat_off','not_opted_in'}: return refusal,False,None
         elif is_keep_warm(w):
-            from .cache import keep_warm_plan, keep_warm_key
-            plan=keep_warm_plan(self.store,s,self.policy,now)
-            # A real turn since this ping was queued already warmed the cache, or the cache went cold, or the chat rests.
-            if 'due_at' not in plan or o.dedupe_key!=keep_warm_key(plan['touch']): return 'keep_warm_not_needed',False,None
+            # TeamShift: /pulse warm is removed; its pings ran outside the turn and spend caps, so none ever runs.
+            return 'keep_warm_not_available',False,None
         elif w.trigger_json.get('report_back'):
             if not self.store.held_reports(w.session_key): return 'nothing_to_report',False,None
         elif w.trigger_json.get('builtin'):
