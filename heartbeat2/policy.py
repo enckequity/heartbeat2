@@ -70,7 +70,7 @@ MESSAGING_PLATFORMS = frozenset({"telegram", "discord", "whatsapp", "whatsapp_cl
     "wecom", "wecom_callback", "weixin", "bluebubbles", "qqbot", "yuanbao", "relay"})
 LOCAL_SURFACES = frozenset({"desktop", "tui"})
 NON_GATEWAY_PLATFORMS = frozenset({"cli", "api_server", "cron", "local"})
-INJECTION_CONFIG = "plugins:\n  entries:\n    heartbeat2:\n      allow_gateway_injection: true"
+INJECTION_CONFIG = "Follow-ups are not switched on for this workspace yet (allow_gateway_injection in the follow-ups settings)."
 # TeamShift: command watchers (and their allowlist and secrets) are hard off, never just defaulted off.
 COMMAND_WATCHERS_OFF = {"source_command": False, "probe_commands": "", "probe_command_env": ""}
 # A wake turn that isn't a role may arm this many follow-ups per turn, never more than a role turn may (#200).
@@ -102,11 +102,11 @@ def session_platform(platform, ctx=None, *, surface=''):
 
 def platform_refusal(platform) -> str:
     if platform == 'cli':
-        return "Wakes can't run in the Hermes CLI: it doesn't show plugin turns. Use the Desktop app, the TUI or a messaging chat."
+        return "Follow-ups can't run in a command-line session: it doesn't show follow-up turns. Use a messaging chat."
     if platform == 'api_server':
-        return "Wakes can't run in API-server sessions yet: Hermes drops plugin turns there. Arm it from the Desktop app, the TUI or a messaging chat."
+        return "Follow-ups can't run in API sessions: follow-up turns are dropped there. Arm it from a messaging chat."
     if platform in LOCAL_SURFACES and not local_injection_supported():
-        return "This Hermes version can't deliver wakes to app sessions. Update Hermes, or use a messaging chat."
+        return "This version can't deliver follow-ups to app sessions. Use a messaging chat."
     return ''
 
 
@@ -346,14 +346,14 @@ class Policy:
         if self.profile_timezone:
             try:
                 ZoneInfo(self.profile_timezone)
-                return self.profile_timezone, "Hermes"
+                return self.profile_timezone, "profile"
             except (ZoneInfoNotFoundError, ValueError):
                 pass
         try:
             from hermes_time import get_timezone
             tz = get_timezone()
             if tz is not None:
-                return zone_name(tz, self.clock.now()), "Hermes"
+                return zone_name(tz, self.clock.now()), "profile"
         except Exception:
             pass
         if os.environ.get("TZ"):
@@ -374,10 +374,10 @@ class Policy:
         if not self.timezone:
             return ""
         inherited, source = self.inherited_timezone()
-        if source != "Hermes" or inherited == self.timezone:
+        if source != "profile" or inherited == self.timezone:
             return ""
-        return (f"Time zone: the plugin's `timezone` setting pins {self.timezone}, while Hermes uses {inherited}. "
-                "To follow Hermes, clear plugins.entries.heartbeat2.settings.timezone.")
+        return (f"Time zone: the follow-ups `timezone` setting pins {self.timezone}, while the profile uses {inherited}. "
+                "To follow the profile, clear the follow-ups `timezone` setting.")
 
     def quiet_hours_source(self) -> str:
         """Where the profile's quiet hours come from: the built-in default or the owner's settings (#173)."""
@@ -469,7 +469,7 @@ class Policy:
         if wake.session_key != session_key:
             return Gate(False, "wrong_session")
         if wake.trigger_json.get('report_back'):
-            return Gate(False, 'builtin_settings_owned', "A report-back turn is HeartBeat's; it ends on its own.")
+            return Gate(False, 'builtin_settings_owned', "A report-back turn is built in; it ends on its own.")
         if wake.trigger_json.get('own_time') and action in {'pause','cancel','off'}:
             return Gate(False, 'builtin_settings_owned', 'Own time is set in Settings (own_time_hours).')
         if is_keep_warm(wake):

@@ -129,7 +129,7 @@ def next_cron(expression: str, *, now: float, timezone: str | tzinfo,
     try:
         from croniter import croniter
     except ImportError as exc:
-        raise ValueError("cron wakes require Hermes-provided croniter") from exc
+        raise ValueError("cron wakes are not available here") from exc
     try:
         if not math.isfinite(minimum_interval_s) or minimum_interval_s < 0:
             raise ValueError("invalid cron minimum interval")

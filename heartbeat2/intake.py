@@ -651,7 +651,7 @@ class Intake:
             # held results stay pending: the owner's limits cover them too.
             reports,shown=held_report_lines(s,key) if e.session_can_receive(owner_session) else ([],[])
             if reports:
-                lines.append("HeartBeat 2.0: while the owner's limits held your messages, your wake turns finished these and wanted to tell the owner. In this reply, tell them what still matters, briefly:")
+                lines.append("Follow-ups: while the owner's limits held your messages, your wake turns finished these and wanted to tell the owner. In this reply, tell them what still matters, briefly:")
                 lines+=reports
                 # Bound to this turn and process: a recovery turn after a crash never saw the list, so it can't acknowledge it.
                 s.set_meta('owner_report:'+session_id,json.dumps({'turn':turn_id,'epoch':e.epoch,'items':shown}))
@@ -675,7 +675,7 @@ class Intake:
             if e.policy.presence_line and (armed or proposed):
                 # A proposal is not armed until /pulse ok; say so, as its receipt does.
                 counts=', '.join(([f'{armed} armed'] if armed else [])+([f'{proposed} awaiting /pulse ok'] if proposed else []))
-                lines.append(f'HeartBeat 2.0: {counts}; /pulse shows status, /pulse off stops checks.')
+                lines.append(f'Follow-ups: {counts}; /pulse shows status, /pulse off stops checks.')
             for w in s.list_wakes(key):
                 card=s.get_meta('card:'+w.id)
                 if card and is_keep_warm(w):
@@ -687,7 +687,7 @@ class Intake:
             fingerprint=limits_fingerprint(e.policy)
             session=s.get_session(key)
             if session.limits_fingerprint and session.limits_fingerprint!=fingerprint:
-                lines.append('HeartBeat 2.0 limits changed outside /pulse; current bounds now apply.')
+                lines.append('Follow-up limits changed outside /pulse; current bounds now apply.')
             s.cas_session(key,{'limits_fingerprint':session.limits_fingerprint},limits_fingerprint=fingerprint)
             return {'context':'\n'.join(lines)} if lines else None
 

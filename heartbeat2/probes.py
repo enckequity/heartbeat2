@@ -57,7 +57,7 @@ def _url_safety():
             raise ImportError('URL safety helper unavailable')
         return safety
     except Exception as exc:
-        raise ValueError('URL watchers need Hermes url_safety') from exc
+        raise ValueError('URL watchers are not available here') from exc
 
 
 def classify_url(url, allow_private=False, *, resolve=False):
@@ -231,7 +231,7 @@ def check_file_read(path):
         from agent.file_safety import get_read_block_error
         error = get_read_block_error(str(path))
     except Exception as exc:
-        raise ValueError('File watchers need Hermes file_safety') from exc
+        raise ValueError('file watchers are not available here') from exc
     if error is not None: raise ValueError(error)
 
 
