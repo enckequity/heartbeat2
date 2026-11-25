@@ -364,7 +364,7 @@ def notice_text(engine, chat, rows, since):
     # Profile names are local metadata, never wake-provided text. Bound even malformed host metadata.
     profile=' '.join(str(profile).split())[:64]
     when=datetime.fromtimestamp(since,engine.policy.resolved_timezone()).strftime('%H:%M %Z')[:32]
-    prefix=f"HeartBeat: {len({w.id for w,_,_ in rows})} wake(s) in "
+    prefix=f"Follow-ups: {len({w.id for w,_,_ in rows})} wake(s) in "
     suffix=(f"'s {surface} chat have been waiting since {when} because the app window is closed. "
             'Open that chat to let them run.')
     return prefix+profile[:max(0,240-len(prefix)-len(suffix))]+suffix

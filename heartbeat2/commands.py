@@ -78,7 +78,7 @@ def quiet_window(store, policy, key, now):
 
 
 # Reasons that read better spelled out in /pulse list and status (#230).
-STATUS_REASON_TEXT = {'missed': 'missed: too late after HeartBeat or the gateway was down'}
+STATUS_REASON_TEXT = {'missed': 'missed: too late after the assistant was down'}
 
 def _activation(engine, session, wake):
     if not session.enabled: raise ValueError('this chat is off; use /pulse on')
@@ -380,7 +380,7 @@ def _test(engine,w,session,cache_line,wake_cache=''):
         'session_off':'this chat is off','session_paused':'this chat is paused','injection_disabled':'gateway injection is disabled',
         'wake_inactive':'wake is not active','held_paused':'wake is paused','wake_spacing':'wake spacing',
         'in_flight':'another wake is running','provider_unavailable':'provider unavailable','dm_only':'DMs only',
-        'plugin_off':'HeartBeat 2.0 is off in settings','paused_all':'HeartBeat 2.0 is paused',
+        'plugin_off':'follow-ups are off in settings','paused_all':'follow-ups are paused',
         'not_before':'waiting to retry a failed delivery' if retry else 'waiting out an earlier hold',
         'app_closed':'the app window is closed',
         AWAITING_OWNER:AWAITING_OWNER_TEXT,
@@ -590,7 +590,7 @@ def handle(raw_args, runtime, *, proof=None, source=None):
                 role_today = {w.id: _role_today(engine,w) for w in active if w.role}  # read once: header and rows agree
                 next_due = min((x for w in active if w.status=='active' and not is_keep_warm(w) and not _resting(engine,w,role_today.get(w.id)) and not _sleeping(engine,w)
                                 for x in (w.next_due_at,w.deadline_at) if x is not None),default=None)
-                lines = [f'HeartBeat 2.0: {"on" if session.enabled and engine.policy.enabled else "off"} · poller {status["state"]}'
+                lines = [f'Follow-ups: {"on" if session.enabled and engine.policy.enabled else "off"} · poller {status["state"]}'
                          + (f' ({status["reason"]})' if status.get('reason') else ''),
                          f'allow_gateway_injection: {str(engine.injection_allowed()).lower()}',
                          f'Local time: {_time(engine,engine.clock.now())} · zone {zone_name} ({zone_source}) · quiet: {quiet_label}',
@@ -630,7 +630,7 @@ def handle(raw_args, runtime, *, proof=None, source=None):
                     lines.append(OTHER_BACKEND_WINDOW)
                 if engine.settings_notice(): lines.append(engine.settings_notice())
                 if cache.ttl_for_session(engine.store,session)==(300,'hermes'):
-                    lines.append('your Claude cache lasts 5 min, so every wake is cold; set `prompt_caching: {cache_ttl: auto}` (1h for chat) in config.yaml')
+                    lines.append('the model\'s prompt cache lasts 5 min here, so every wake starts cold')
                 health=json.loads(engine.store.get_meta('provider_health') or '{}')
                 if health:
                     lines.append(f'Provider gate: provider_unavailable ({health["class"]}) · next recovery attempt: {_time(engine,health["until"])}; one-time reminders you asked for and urgent wakes (not roles) still get one try each; any successful model call clears it.')
@@ -673,7 +673,7 @@ def handle(raw_args, runtime, *, proof=None, source=None):
                 if not engine.store.cas_session(key, {'enabled':session.enabled}, enabled=action=='on'):
                     raise ValueError('concurrent session change')
                 engine.signal()
-                return f'HeartBeat 2.0 {action} for this chat.'
+                return f'Follow-ups {action} for this chat.'
             if action == 'quiet':
                 if rest=='default':
                     engine.store.connection.execute('DELETE FROM meta WHERE key=?',('quiet:'+key,))
@@ -724,7 +724,7 @@ def handle(raw_args, runtime, *, proof=None, source=None):
     except (ValueError, TypeError, KeyError, OverflowError) as exc:
         return 'Error: '+str(exc)
     except Exception:
-        return 'Error: HeartBeat 2.0 is unavailable.'
+        return 'Error: follow-ups are unavailable.'
     finally:
         if gateway_view is not None: gateway_view.close()
 

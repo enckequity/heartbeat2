@@ -769,7 +769,7 @@ class Intake:
             can_speak=e.session_can_receive(owner_session)
             reports,shown=held_report_lines(s,key) if can_speak else ([],[])
             if reports:
-                lines.append("HeartBeat 2.0: while the owner's limits held your messages, your wake turns finished these and wanted to tell the owner. In this reply, tell them what still matters, briefly:")
+                lines.append("Follow-ups: while the owner's limits held your messages, your wake turns finished these and wanted to tell the owner. In this reply, tell them what still matters, briefly:")
                 lines+=reports
                 # Bound to this turn and process: a recovery turn after a crash never saw the list, so it can't acknowledge it.
                 s.set_meta('owner_report:'+session_id,json.dumps({'turn':turn_id,'epoch':e.epoch,'items':shown}))
@@ -793,14 +793,7 @@ class Intake:
             if e.policy.presence_line and (armed or proposed):
                 # A proposal is not armed until /pulse ok; say so, as its receipt does.
                 counts=', '.join(([f'{armed} armed'] if armed else [])+([f'{proposed} awaiting /pulse ok'] if proposed else []))
-                lines.append(f'HeartBeat 2.0: {counts}; /pulse shows status, /pulse off stops checks.')
-            # #234 review: owner_seen is chat-wide (a queued owner message marks the chat before a standing-goal turn runs),
-            # so the keep-warm line also needs this turn's own row to be the owner's, not a goal, heartbeat or notification.
-            last=conversation_history[-1] if conversation_history else None
-            agent_turn=(isinstance(user_message,str) and user_message.startswith(GOAL_PREFIXES+(HB_PREFIX,))) or (
-                isinstance(last,dict) and last.get('role')=='user' and bool(last.get('display_kind')
-                or owner_text(last.get('content','')).startswith(GOAL_PREFIXES+(HB_PREFIX,))))
-            owner_turn=owner_seen and not agent_turn
+                lines.append(f'Follow-ups: {counts}; /pulse shows status, /pulse off stops checks.')
             for w in s.list_wakes(key):
                 card=s.get_meta('card:'+w.id)
                 if card and is_keep_warm(w):
@@ -812,7 +805,7 @@ class Intake:
             fingerprint=limits_fingerprint(e.policy)
             session=s.get_session(key)
             if session.limits_fingerprint and session.limits_fingerprint!=fingerprint:
-                lines.append('HeartBeat 2.0 limits changed outside /pulse; current bounds now apply.')
+                lines.append('Follow-up limits changed outside /pulse; current bounds now apply.')
             s.cas_session(key,{'limits_fingerprint':session.limits_fingerprint},limits_fingerprint=fingerprint)
             return {'context':'\n'.join(lines)} if lines else None
 

@@ -42,7 +42,7 @@ def version_skew():
     """A status line when newer plugin files are installed than this process runs, else ''."""
     installed=installed_version()
     if not installed or not LOADED_VERSION or installed==LOADED_VERSION: return ''
-    return f'Upgrade pending: {installed} is installed but {LOADED_VERSION} is running; restart Hermes to finish the upgrade.'
+    return f'Upgrade pending: {installed} is installed but {LOADED_VERSION} is running; restart the assistant to finish the upgrade.'
 
 
 _RUNTIMES={}
@@ -286,7 +286,7 @@ class Runtime:
 
     def _command(self,raw_args,*,proof=None,source=None):
         reason=self.inactive()
-        if reason: return f'HeartBeat 2.0 is inactive here: {reason}.'
+        if reason: return f'Follow-ups are inactive here: {reason}.'
         with home_scope(self.home):
             from .commands import handle
             return handle(raw_args,self,proof=proof,source=source)
@@ -427,10 +427,10 @@ def _register_surfaces(ctx,runtime):
     def command(args, *, source=None):
         return runtime.command(args,source=source) if runtime else 'Error: no profile runtime.'
     ctx.register_command(name='pulse',handler=command,
-                         description='HeartBeat 2.0 wakes and watchers',args_hint='<action>')
+                         description='Follow-ups and watchers',args_hint='<action>')
     skill=getattr(ctx,'register_skill',None)
     if skill:
-        skill('heartbeat2-usage',Path(__file__).resolve().parents[1]/'skills/heartbeat2-usage/SKILL.md',
+        skill('follow-ups',Path(__file__).resolve().parents[1]/'skills/follow-ups/SKILL.md',
               'Your own time in this chat: roles you own, follow-ups, watchers and own-time turns, within the owner\'s budgets.')
 
 

@@ -392,7 +392,7 @@ class Tool:
                     if action == 'update' and w.trigger_json.get('builtin') and any(k in args for k in ('trigger','until','babysit','pacing')):
                         return {'error':'builtin_settings_owned','detail':'Own time is set in Settings (own_time_hours).' if w.trigger_json.get('own_time')
                                 else "Keep-warm is the owner's: they turn it on and off with /pulse warm on|off." if w.trigger_json.get('keep_warm')
-                                else "A report-back turn is HeartBeat's; it ends on its own." if w.trigger_json.get('report_back')
+                                else "A report-back turn is built in; it ends on its own." if w.trigger_json.get('report_back')
                                 else 'The check-in is controlled in Settings.'}
                     gate = e.policy.mutation_gate(w, action=action, session_key=s.session_key,
                         created_in=created_in, new_kind=(args.get('trigger') or {}).get('kind'),
@@ -767,7 +767,7 @@ class Tool:
             try:
                 import psutil  # Hermes-provided, only this kind needs it.
             except Exception as exc:
-                raise ValueError('process wakes require Hermes-provided psutil') from exc
+                raise ValueError('process watchers are not available here') from exc
             pid=trigger.get('pid')
             if isinstance(pid,bool) or not isinstance(pid,int) or pid<=0:
                 raise ValueError('process requires a positive pid')
