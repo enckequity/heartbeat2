@@ -71,6 +71,8 @@ MESSAGING_PLATFORMS = frozenset({"telegram", "discord", "whatsapp", "whatsapp_cl
 LOCAL_SURFACES = frozenset({"desktop", "tui"})
 NON_GATEWAY_PLATFORMS = frozenset({"cli", "api_server", "cron", "local"})
 INJECTION_CONFIG = "plugins:\n  entries:\n    heartbeat2:\n      allow_gateway_injection: true"
+# TeamShift: command watchers (and their allowlist and secrets) are hard off, never just defaulted off.
+COMMAND_WATCHERS_OFF = {"source_command": False, "probe_commands": "", "probe_command_env": ""}
 # A wake turn that isn't a role may arm this many follow-ups per turn, never more than a role turn may (#200).
 NON_ROLE_CHILDREN_PER_TURN = 2
 
@@ -177,7 +179,7 @@ class ClampedWake:
 @dataclass(frozen=True)
 class Policy:
     enabled: bool = True
-    agent_can_create: str = "yes"
+    agent_can_create: str = "ask_first"
     stop_hint: str = "once"
     dm_only: bool = True
     voice_bridge: str = ""
@@ -185,8 +187,8 @@ class Policy:
     timezone: str = ""
     quiet_hours: str = "22:00-08:00"
     quiet_hours_urgent: bool = False
-    max_model_wakes_per_day: int = 24
-    daily_cost_limit_usd: float = 0.0
+    max_model_wakes_per_day: int = 6
+    daily_cost_limit_usd: float = 1.0
     own_time_hours: int = 0
     role_turns_per_day_default: int = 6
     role_turns_per_day_max: int = 12
@@ -215,7 +217,7 @@ class Policy:
     error_pause_after: int = 5
     engagement_window_hours: int = 6
     catch_up_hours: int = 6
-    probe_commands: str = "gh pr view, gh pr checks, gh run view, gh run list, git ls-remote, git status, git log"
+    probe_commands: str = ""
     probe_command_env: str = ""
     sleep_after_days: int = 0
     source_silence: bool = True
@@ -223,12 +225,18 @@ class Policy:
     source_file: bool = True
     source_url: bool = True
     url_allow_private: bool = False
-    source_command: bool = True
+    source_command: bool = False
     source_events: bool = True
     presence_line: bool = True
     ledger_days: int = 30
     clock: Clock = field(default_factory=SystemClock, repr=False, compare=False)
     profile_timezone: str = field(default="", repr=False, compare=False)
+
+    def __post_init__(self):
+        # TeamShift: command watchers run local programs, so they stay off whatever the settings say. Every Policy is
+        # built through here (from_settings, replace and direct construction alike).
+        for name, value in COMMAND_WATCHERS_OFF.items():
+            object.__setattr__(self, name, value)
 
     @classmethod
     def from_settings(cls, settings: Mapping[str, Any], *, clock: Clock | None = None,
@@ -241,10 +249,8 @@ class Policy:
             value, default = settings[f.name], getattr(defaults, f.name)
             if value is None:
                 continue
-            if f.name == 'probe_command_env':
-                from .probes import command_env_rules
-                if not isinstance(value, str): raise ValueError('probe_command_env must be text')
-                command_env_rules(value)
+            if f.name in COMMAND_WATCHERS_OFF:
+                continue  # TeamShift: ignored, command watchers are always off
             if f.name == 'notify_via' and (not isinstance(value, str) or
                     value.strip() and not re.fullmatch(r'[a-z0-9_-]{1,64}:[A-Za-z0-9._-]{1,64}', value.strip())):
                 raise ValueError('notify_via must be <plugin>:<target> or blank')
@@ -643,5 +649,4 @@ class Policy:
         return None
 
     def command_allowed(self, argv: list[str]) -> bool:
-        from .probes import command_allowed
-        return self.source_command and command_allowed(argv, self.probe_commands)
+        return False  # TeamShift: command watchers are always off

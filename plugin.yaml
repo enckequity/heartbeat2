@@ -38,7 +38,7 @@ config_schema:
     description: "Master switch for wakes and watchers in this profile."
   agent_can_create:
     type: str
-    default: "yes"
+    default: "ask_first"
     label: "Agent can arm wakes"
     description: "yes · ask_first (the agent's wakes wait for `/pulse ok <id>`) · no"
     choices: ["yes", "ask_first", "no"]
@@ -80,7 +80,7 @@ config_schema:
     description: "Let wakes marked urgent through quiet hours."
   max_model_wakes_per_day:
     type: int
-    default: 24
+    default: 6
     label: "Wake turns per day"
     description: "Per chat, local day. Each wake turn is a full model turn."
   max_messages_per_day:
@@ -97,7 +97,7 @@ config_schema:
     description: "0 = off. The agent gets a turn of its own this often to work on its roles, follow things up, reflect or rest. Each is a full model turn; quiet hours hold its messages, not its work."
   daily_cost_limit_usd:
     type: number
-    default: 0
+    default: 1.00
     min: 0
     label: "Daily priced-spend limit for the agent's own turns (USD)"
     description: "0 = none. Checked before each of the agent's own turns: once today's priced spend on turns it started reaches this, they stop until tomorrow. It is not a hard ceiling on a turn already running. Your own reminders still fire. Unpriced routes are not counted; /pulse status shows how many calls were unpriced."
@@ -246,14 +246,14 @@ config_schema:
     description: "An agent one-shot more than this late after downtime is reported as missed instead of firing. Your own reminders still get their turn: late ones say so, and past 24 hours (or this window, if longer) the turn tells you it was missed."
   probe_commands:
     type: str
-    default: "gh pr view, gh pr checks, gh run view, gh run list, git ls-remote, git status, git log"
+    default: ""
     label: "Allowed watcher commands"
-    description: "Comma-separated argv prefixes for command watchers. Blank disables command watchers. `{python} <script>` runs the script with the Python running Hermes."
+    description: "Not available: command watchers are always off in this build, and this setting is ignored."
   probe_command_env:
     type: str
     default: ""
     label: "Secrets for watcher commands"
-    description: "Optional `<allowed command> = NAME, NAME` rules, separated by `;`. A command watcher admitted by that allowed command gets those variables from Hermes' environment, such as an API key in your .env. Name the program by a bare command name or an absolute path, and a `{python}` script by absolute path. Names only. The command's output still reaches your agent, and your agent chooses the arguments after the allowed command, so pass a secret only to a command that doesn't print it and can't be pointed at another host."
+    description: "Not available: command watchers are always off in this build, and this setting is ignored."
   source_silence:
     type: bool
     default: true
@@ -281,9 +281,9 @@ config_schema:
     description: "Allow private and local URL targets (loopback, private ranges). Cloud metadata and the IPv4 link-local range 169.254.0.0/16 stay blocked."
   source_command:
     type: bool
-    default: true
+    default: false
     label: "Command watchers"
-    description: "Turn off to refuse new command watchers and stop checking existing ones."
+    description: "Not available: command watchers are always off in this build, and this setting is ignored."
   source_events:
     type: bool
     default: true

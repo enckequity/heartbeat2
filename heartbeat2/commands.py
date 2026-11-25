@@ -602,7 +602,7 @@ def _transition(engine,session,wake,action,seconds):
     engine.store.set_meta('card:'+wake.id,'')
     output=_item(engine,engine.store.get_wake(wake.id))+_clamps(clamps)
     if action in {'ok','resume'}: output+='\n'+engine.tool.receipt(engine.store.get_wake(wake.id),session)
-    if action=='watch': output+='\nPaused. Ask your agent to turn it into a watcher (pulse update with a file, process, url or command trigger).'
+    if action=='watch': output+='\nPaused. Ask your agent to turn it into a watcher (pulse update with a file, process or url trigger).'
     return output
 
 

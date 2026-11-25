@@ -442,9 +442,9 @@ class Poller:
         # U3 implements per-kind timeouts. Fixed four-worker pool never exceeds
         # four probe jobs; it does not hold SQLite across probe I/O.
         if due:
-            from .probes import COMMAND_DEADLINE_S, URL_DEADLINE_S
+            from .probes import REGEX_DEADLINE_S, URL_DEADLINE_S
             waves=math.ceil(len(due)/4)
-            s.set_meta('probing_until',str(self.clock.now()+waves*max(COMMAND_DEADLINE_S,URL_DEADLINE_S)+10))
+            s.set_meta('probing_until',str(self.clock.now()+waves*max(REGEX_DEADLINE_S,URL_DEADLINE_S)+10))
             with ThreadPoolExecutor(max_workers=4,thread_name_prefix='pulse-probe') as pool:
                 results=list(pool.map(self._safe_probe,due))
             with s.atomic():
