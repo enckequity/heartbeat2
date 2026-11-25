@@ -23,9 +23,8 @@ BOOL = {'type': 'boolean'}
 PARAMETERS = obj({
     'action': {'type': 'string', 'enum': ['create', 'list', 'desk', 'update', 'pause', 'resume', 'cancel', 'respond', 'off']},
     'id': STR, 'title': STR, 'note': STR, 'reason': STR, 'pause_for': STR,
-    'trigger': obj({**{k: STR for k in ('kind','at','every','cron','after','path','pattern','url','check_every','deadline','cwd','task_id','board','message_id')},
-                    'fire_on': {'type':'string','enum':['change','success','failure','json']},
-                    'pid': {'type':'integer'}, 'command': {'type':'array','items':STR},
+    'trigger': obj({**{k: STR for k in ('kind','at','every','cron','after','path','pattern','url','check_every','deadline','task_id','board','message_id')},
+                    'pid': {'type':'integer'},
                     'emojis': {'type':'array','items':STR}}),
     'until': obj({'expires':STR, 'max_fires':{'type':'integer'}, 'owner_replies':BOOL}),
     'pacing': obj({'min':STR,'max':STR}), 'babysit':BOOL, 'urgent':BOOL, 'owner_asked':BOOL,
@@ -719,7 +718,7 @@ class Tool:
             if not isinstance(trigger['message_id'],str) or not trigger['message_id'].strip():
                 raise ValueError('message_id must be a non-empty string')
         if 'deadline' in args.get('trigger',{}) and kind not in PROBE_KINDS | EVENT_KINDS:
-            raise ValueError('deadline works only for watchers (file, process, url, command and event kinds)')
+            raise ValueError('deadline works only for watchers (file, process, url and event kinds)')
         if kind in {'file','url'} and 'pattern' in trigger:
             pattern=trigger['pattern']
             if not isinstance(pattern,str) or len(pattern)>512: raise ValueError('pattern exceeds 512 characters')
@@ -752,26 +751,7 @@ class Tool:
         if 'deadline' in trigger and reparse_deadline:
             updates['deadline_at']=parse_at(trigger['deadline'],now=e.clock.now(),timezone=e.policy.resolved_timezone())
         if kind=='command':
-            mode=trigger.get('fire_on','change')
-            if mode not in ('change','success','failure','json'):
-                raise ValueError(f"invalid fire_on '{mode}': use failure (alert when the command exits nonzero), success, change, or json")
-            argv=trigger.get('command')
-            if not e.policy.source_command:
-                raise ValueError('command watchers are turned off in this profile\'s settings')
-            if not isinstance(argv,list) or not all(isinstance(x,str) for x in argv) or not e.policy.command_allowed(argv):
-                # Tell the agent what would work: cwd instead of `git -C <repo>`, and the allowed commands. Only each
-                # entry's program and first word are shown, so an argument configured later in an entry never reaches the model.
-                hint=('; drop git -C and set the cwd field to the repository'
-                      if isinstance(argv,list) and argv and argv[0]=='git' and '-C' in argv else '')
-                allowed=', '.join(dict.fromkeys(' '.join(entry.split()[:2]) for entry in e.policy.probe_commands.split(',') if entry.strip()))
-                raise ValueError('command probe is not allowlisted'+hint+(f' (allowed: {allowed[:300]})' if allowed else ''))
-            raw=trigger.get('cwd')
-            if raw is not None and not isinstance(raw,str): raise ValueError('command cwd must be a directory')
-            home=e.ctx._manager.home_path
-            try: cwd=Path(raw or home).expanduser()
-            except RuntimeError: raise ValueError('command cwd must be a directory') from None  # ~unknown-user
-            if not cwd.is_absolute(): cwd=Path(home)/cwd
-            if not cwd.is_dir(): raise ValueError('command cwd must be a directory')
+            raise ValueError('command watchers are not available; use a file, url, process or event watcher')
         if kind=='url':
             from .probes import classify_url
             classify_url(trigger.get('url'), e.policy.url_allow_private)

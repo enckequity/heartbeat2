@@ -1,7 +1,7 @@
 """Bounded deterministic observers. No model calls; errors never become changes.
 
-Fingerprint gating follows the idea in Hermes cron/monitor.py. The argv guard
-is deliberately conservative, but is not a sandbox for configured executables.
+Fingerprint gating follows the idea in Hermes cron/monitor.py. TeamShift: command
+watchers are removed; this module never runs a configured program.
 """
 import http.client
 import contextvars
@@ -14,9 +14,7 @@ import os
 import re
 import stat as stat_module
 from pathlib import Path
-import shlex
 import subprocess
-import selectors
 import signal
 import sys
 import time
@@ -27,107 +25,12 @@ MAX_BODY = 256 * 1024
 MAX_STATE = 16 * 1024
 FILE_CHECK_BUDGET = 4 * 1024 * 1024
 URL_DEADLINE_S = 10.0
-COMMAND_DEADLINE_S = 30.0
 REGEX_DEADLINE_S = 5.0
 _MATCHER = '''import json,re,sys
 pattern,texts=json.load(sys.stdin)
 expression=re.compile(pattern)
 json.dump([i for i,text in enumerate(texts) if expression.search(text)],sys.stdout)
 '''
-# Reject output, code/config/helper execution, browser launches and common writes.
-UNSAFE_OPTIONS = frozenset({
-    '--output', '--output-file', '--output-directory', '--exec', '--exec-path',
-    '--upload-pack', '--receive-pack', '--config', '--config-env', '--web',
-    '--ext-diff', '--textconv', '--open-files-in-pager', '--paginate', '--pager',
-    '--editor', '--command', '--shell', '--eval', '--execute', '--write',
-    '--write-out', '--append', '--delete', '--remove', '--force', '--apply',
-    '--request', '--data', '--data-raw', '--data-binary', '--form', '--upload-file',
-    '--jq', '--template',
-})
-UNSAFE_VERBS = frozenset({'sh','bash','zsh','fish','python','python3','node','ruby',
-    'perl','eval','exec','rm','mv','cp','touch','tee','sudo','chmod','chown',
-    'checkout','switch','commit','push','reset','clean','restore','merge','rebase',
-    'cherry-pick','revert','fetch','pull','clone','init','add','apply','config',
-    'edit','create','close','delete','rerun','cancel','workflow'})
-
-
-# As a command's program, this stands for the Python running Hermes, resolved at each check. A stored watcher then
-# survives Hermes moving to a new bundled Python (#108). An allowlist entry has to name a script after it.
-PYTHON_TOKEN = '{python}'
-
-
-def resolve_program(argv):
-    if argv[0] != PYTHON_TOKEN: return argv
-    if not sys.executable: raise ValueError('the Python running Hermes is unknown')
-    return [sys.executable, *argv[1:]]
-
-
-def _allowlist_entry(entry):
-    prefix = shlex.split(entry.strip())
-    # `{python}` must be followed by its script. With nothing after it, or an option such as -I or -X next, the entry
-    # would admit any script appended to it, so it allows nothing.
-    if prefix[:1] == [PYTHON_TOKEN] and (len(prefix) < 2 or prefix[1].startswith('-')): return []
-    return prefix
-
-
-# A name the owner passes to a command (#108 item 3). Names that change how the program runs, rather than what it reads,
-# are refused.
-ENV_NAME = re.compile(r'[A-Z][A-Z0-9_]{0,63}')
-RESERVED_ENV = frozenset({'PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TMPDIR', 'IFS', 'ENV', 'BASH_ENV'})
-RESERVED_ENV_PREFIXES = ('LD_', 'DYLD_', 'PYTHON', 'HERMES_', 'LC_')
-
-
-def command_env_rules(text):
-    """The owner's `<allowlist entry> = NAME[, NAME...]` rules, `;`-separated, as {entry argv prefix: names}."""
-    rules = {}
-    for part in (text or '').split(';'):
-        if not part.strip(): continue
-        entry, sep, names = part.rpartition('=')
-        prefix = tuple(shlex.split(entry.strip())) if sep else ()
-        listed = [name.strip() for name in names.split(',')]
-        if not prefix or any(not ENV_NAME.fullmatch(name) or name in RESERVED_ENV or name.startswith(RESERVED_ENV_PREFIXES) for name in listed):
-            raise ValueError('each rule is "<allowed command> = NAME[, NAME...]" with upper-case names that do not change how the program runs')
-        # A relative path resolves in the watcher's cwd, which the agent chooses, so another file could get the secret.
-        program = prefix[1] if prefix[0] == PYTHON_TOKEN and len(prefix) > 1 else prefix[0]
-        if not os.path.isabs(program) and ('/' in program or program.startswith('~') or prefix[0] == PYTHON_TOKEN):
-            raise ValueError('a rule names its program as a bare command name or an absolute path, and a {python} script by absolute path')
-        rules[prefix] = listed
-    return rules
-
-
-def command_env_names(argv, allowlist, rules_text):
-    """Names the owner passes to argv: those of the longest allowlist entry that admits it."""
-    if not (rules_text or '').strip(): return []
-    admitting = []
-    for entry in allowlist.split(','):
-        try: prefix = _allowlist_entry(entry)
-        except ValueError: continue  # a malformed entry admits nothing, as in command_allowed
-        if prefix and argv[:len(prefix)] == prefix: admitting.append(prefix)
-    if not admitting: return []
-    return command_env_rules(rules_text).get(tuple(max(admitting, key=len)), [])
-
-
-def command_allowed(argv, allowlist):
-    if not isinstance(argv, list) or not argv or not isinstance(allowlist, str):
-        return False
-    for token in argv:
-        if not isinstance(token, str) or not token or '\0' in token:
-            return False
-        if any(c in token for c in '><|;&`$\n\r'):
-            return False
-        option=token.split('=',1)[0]
-        if token in UNSAFE_VERBS or (option.startswith('--') and any(flag.startswith(option) for flag in UNSAFE_OPTIONS)):
-            return False
-        if token in {'-w','-p'} or (os.path.basename(argv[0])=='gh' and token.startswith('-') and not token.startswith('--') and any(c in token[1:] for c in 'wpqt')): return False
-        if argv[:2]==['git','ls-remote'] and token.startswith('-u'):
-            return False
-        if token.startswith(('-o', '-c', '-P')) and not token.startswith('--'):
-            return False
-    try:
-        return any(argv[:len(prefix)] == prefix for entry in allowlist.split(',')
-                   if (prefix := _allowlist_entry(entry)))
-    except ValueError:
-        return False
 
 
 def validate_url(url):
@@ -431,89 +334,9 @@ def _kill_group(proc):
     proc.wait()
 
 
-def _command_env(secrets=()):
-    allowed = {'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'TMPDIR', 'SSH_AUTH_SOCK',
-               'XDG_CONFIG_HOME', 'GH_CONFIG_DIR', 'GH_HOST'}
-    allowlisted = {key: value for key, value in os.environ.items()
-                   if key in allowed or key.startswith('LC_')}
-    try:
-        from tools.environments.local import hermes_subprocess_env
-        env = hermes_subprocess_env(inherit_credentials=False, base_env=allowlisted)
-    except Exception:
-        env = allowlisted
-    # Only the names the owner granted this command's allowlist entry; a missing one is skipped (#108 item 3). They are
-    # added after hermes_subprocess_env on purpose: it drops credential-like names, and passing one the owner named is the
-    # point. They go in before the pager and no-prompt settings, which stay last.
-    env.update({name: os.environ[name] for name in secrets if name in os.environ})
-    env.update({'GIT_OPTIONAL_LOCKS':'0', 'GIT_PAGER':'cat',
-           'GH_PAGER':'cat', 'PAGER':'cat', 'GIT_TERMINAL_PROMPT':'0',
-           'GH_PROMPT_DISABLED':'1', 'GCM_INTERACTIVE':'never'})
-    return env
-
-
-def _run_command(argv, cwd, secrets=()):
-    """Capture while reading; both the pipe and process lifetime have one deadline."""
-    deadline = time.monotonic() + COMMAND_DEADLINE_S
-    env = _command_env(secrets)
-    proc = subprocess.Popen(argv, shell=False, cwd=cwd, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            env=env, start_new_session=True)
-    body = bytearray()
-    try:
-        with selectors.DefaultSelector() as selector:
-            selector.register(proc.stdout, selectors.EVENT_READ)
-            while selector.get_map():
-                remaining = deadline-time.monotonic()
-                if remaining <= 0: raise subprocess.TimeoutExpired(argv, COMMAND_DEADLINE_S)
-                if not selector.select(remaining): raise subprocess.TimeoutExpired(argv, COMMAND_DEADLINE_S)
-                chunk = os.read(proc.stdout.fileno(), min(65536, MAX_BODY+1-len(body)))
-                if not chunk: selector.unregister(proc.stdout); break
-                body.extend(chunk)
-                if len(body) > MAX_BODY: raise ValueError('command output exceeds 256 KB')
-        remaining = deadline-time.monotonic()
-        if remaining <= 0: raise subprocess.TimeoutExpired(argv, COMMAND_DEADLINE_S)
-        return proc.wait(timeout=remaining), bytes(body)
-    except BaseException:
-        _kill_group(proc)
-        raise
-    finally:
-        proc.stdout.close()
-
-
 def _command(wake, policy, home):
-    trigger, old = wake.trigger_json, _state(wake)
-    argv = trigger.get('command')
-    if not policy.source_command or not command_allowed(argv, policy.probe_commands):
-        raise ValueError('command is not allowlisted read-only argv')
-    mode = trigger.get('fire_on', 'change')
-    if mode not in {'change','success','failure','json'}:
-        raise ValueError('invalid fire_on')
-    if home is None: raise ValueError('command probe requires profile home')
-    cwd = Path(trigger.get('cwd') or home).expanduser()
-    if not cwd.is_absolute(): cwd = Path(home) / cwd
-    secrets = command_env_names(argv, policy.probe_commands, policy.probe_command_env)
-    returncode, body = _run_command(resolve_program(argv), cwd, secrets)
-    success = returncode == 0
-    if mode in {'change','json'} and not success:
-        raise ValueError('command failed')
-    state = {'fingerprint':_hash([returncode, body.decode('utf-8', errors='replace')])}
-    message = body.decode('utf-8', errors='replace')[:2000]
-    if mode == 'json':
-        contract = json.loads(body)
-        if not isinstance(contract, dict) or set(contract) != {'fire','message','state'} or not isinstance(contract['fire'], bool) or not isinstance(contract['message'], str):
-            raise ValueError('expected {fire: bool, message: str, state: JSON}')
-        state['value'] = contract['state']
-        fire, message = contract['fire'], contract['message']
-    else:
-        fire = (bool(old) and state['fingerprint'] != old.get('fingerprint') if mode == 'change' else
-                success if mode == 'success' else not success)
-    response = _result(wake, state, fire, message)
-    if len(json.dumps(response['state'], allow_nan=False).encode()) > MAX_STATE:
-        raise ValueError('command state exceeds 16 KB')
-    if mode=='change' and not old:
-        response['baseline']=True  # first successful check is a silent baseline
-    elif not fire: response.pop('state')  # JSON/non-change state commits only on fire
-    return response
+    """TeamShift: command watchers run local programs, so this build never runs one."""
+    raise ValueError('command watchers are not available')
 
 
 def check(wake, *, policy=None, home=None):

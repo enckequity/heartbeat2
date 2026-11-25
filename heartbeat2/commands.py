@@ -773,7 +773,7 @@ def _transition(engine,session,wake,action,seconds):
     if pause_until is not None and (notice := pause_skip_notice(engine, wake, pause_start, pause_until)):
         output+='\n'+notice[1]
     if action in {'ok','resume'}: output+='\n'+engine.tool.receipt(engine.store.get_wake(wake.id),session)
-    if action=='watch': output+='\nPaused. Ask your agent to turn it into a watcher (pulse update with a file, process, url or command trigger).'
+    if action=='watch': output+='\nPaused. Ask your agent to turn it into a watcher (pulse update with a file, process or url trigger).'
     return output
 
 

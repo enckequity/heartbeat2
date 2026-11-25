@@ -312,4 +312,4 @@ def hint(engine,wake):
     if wake.role:
         return (f'This role keeps finding nothing: {pace}, lower its budget, arm a separate watcher for what it waits on, '
                 'or end it with outcome=done.')
-    return f'Consider a file|process|url|command watcher via pulse update, {pace + ", " if pace else ""}or cancel.'
+    return f'Consider a file|process|url watcher via pulse update, {pace + ", " if pace else ""}or cancel.'
