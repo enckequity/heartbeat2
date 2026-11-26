@@ -92,7 +92,7 @@ def test_episode_timing_accounting_text_and_reopen(engine, monkeypatch,surface,l
     engine.clock.advance(60); engine.notifications.tick(engine); settle(engine)
     assert len(calls) == 1 and calls[0][0] == 'assistant'
     text = calls[0][1]
-    assert text.startswith(f"HeartBeat: 3 wake(s) in default's {label} chat have been waiting since ")
+    assert text.startswith(f"Follow-ups: 3 wake(s) in default's {label} chat have been waiting since ")
     assert len(text) <= 240 and 'PRIVATE' not in text and text.endswith('Open that chat to let them run.')
     assert engine.daily(KEY)['delivered'] == 1
     assert engine.store.get_session(KEY).unanswered_count == 0

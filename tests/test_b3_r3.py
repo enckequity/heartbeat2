@@ -49,7 +49,7 @@ class ShapeClient(FakeClient):
             reply = 'Quiet hours follow your settings again: 22:00-08:00'
         elif text == '/pulse on':
             self.store.cas_session('chat', {'enabled':self.store.get_session('chat').enabled}, enabled=True)
-            reply = 'HeartBeat 2.0 on for this chat.'
+            reply = 'Follow-ups on for this chat.'
         elif text.startswith('/pulse cancel '):
             w = self.store.get_wake(text.split()[-1]); self.store.cas_wake(w.id, w.status, status='cancelled')
             reply = w.id+' cancelled · synthetic wake'

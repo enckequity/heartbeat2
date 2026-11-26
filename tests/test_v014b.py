@@ -168,7 +168,7 @@ def test_custom_declared_ttl_and_policy_snap(engine, declared_route, monkeypatch
     assert ('warm' in text) == bool(ttl)
     monkeypatch.setattr(commands, 'session_env', lambda n: KEY if n == 'HERMES_SESSION_KEY' else '')
     status = commands.handle('status', SimpleNamespace(get_engine=lambda: engine))
-    assert ('Claude cache lasts 5 min' in status) == bool(ttl)
+    assert ('prompt cache lasts 5 min here' in status) == bool(ttl)
     assert commands._ledger(engine, KEY, 1).startswith('Ledger 1d:')
 
 

@@ -26,7 +26,7 @@ def test_empty_title_header_and_labels(clock, kind, label, title):
     w, o, s = records(clock)
     w = replace(w, kind=kind, title=title)
     header = render_wake(w, o, s, clock=clock).splitlines()[0]
-    assert header == f'⟦pulse o:{o.id} a:2⟧ [HeartBeat 2.0 · {label} {w.id} · armed by you 1h ago]'
+    assert header == f'⟦pulse o:{o.id} a:2⟧ [Follow-up · {label} {w.id} · armed by you 1h ago]'
     for watcher in PROBE_KINDS | EVENT_KINDS:
         text = render_wake(replace(w, kind=watcher, title='Build'), o, s, clock=clock)
         assert f'· watcher {w.id} · Build ·' in text.splitlines()[0]

@@ -292,7 +292,7 @@ def test_N8_docs_upgrade_cost_routes_and_final_mute():
     root = Path(__file__).resolve().parents[1]
     security = (root/'SECURITY.md').read_text()
     assert '≈tokens' not in security and 'warm/cold wake counts and estimated cost' in security
-    for path in ('README.md', 'skills/heartbeat2-usage/SKILL.md'):
+    for path in ('README.md', 'skills/follow-ups/SKILL.md'):
         text = (root/path).read_text()
         assert 'OpenAI API routes' in text and 'Codex OAuth' in text and 'unknown until learned' in text
     assert "Wakes you armed always fire; agent watchers wait for your reply; agent one-time reminders are dropped; the agent's recurring work keeps running, with its messages held." in (root/'plugin.yaml').read_text()

@@ -341,7 +341,7 @@ def test_docs_and_version():
     root = Path(__file__).resolve().parents[1]
     assert 'Results include a receipt line; tell the owner what it says, not a promise of your own.' in DESCRIPTION
     assert '## 0.1.15 — 2026-10-14' in (root/'CHANGELOG.md').read_text()
-    skill = (root/'skills/heartbeat2-usage/SKILL.md').read_text()
+    skill = (root/'skills/follow-ups/SKILL.md').read_text()
     assert 'receipt' in skill and 'awaiting your OK' in skill
     readme = (root/'README.md').read_text()
     assert 'receipt' in readme
@@ -399,7 +399,7 @@ def test_watcher_deadline_accounts_for_quiet_release(engine, command, bypass):
 def test_deadline_refused_on_non_watchers(engine, trigger):
     result = create(engine, {**trigger,'deadline':'in 2h'})
     assert result.get('error') == 'invalid_request', result
-    assert result['detail'] == 'deadline works only for watchers (file, process, url, command and event kinds)'
+    assert result['detail'] == 'deadline works only for watchers (file, process, url and event kinds)'
     assert not engine.store.list_wakes(KEY)
 
 

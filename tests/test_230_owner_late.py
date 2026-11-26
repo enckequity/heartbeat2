@@ -46,7 +46,7 @@ def test_agent_one_shot_still_missed_with_a_named_notice(engine):
     assert not e.ctx.calls
     notice = e.store.get_meta('notice:'+KEY)
     assert w.id in notice and 'Look at the build' in notice and 'too late after downtime' in notice
-    assert 'missed: too late after HeartBeat or the gateway was down' in _item(e, e.store.get_wake(w.id))
+    assert 'missed: too late after the assistant was down' in _item(e, e.store.get_wake(w.id))
 
 
 def test_longer_catch_up_hours_widens_the_owner_window(engine, command, monkeypatch):
