@@ -380,5 +380,5 @@ def test_status_exact_cache_tip(engine, hermes_helpers, monkeypatch, setting, pl
     monkeypatch.setattr(sys.modules['agent.session_source'],'session_source_for',lambda _: platform)
     monkeypatch.setattr(commands,'session_env',lambda name: KEY if name=='HERMES_SESSION_KEY' else '')
     out=commands.handle('status',SimpleNamespace(get_engine=lambda:engine))
-    exact='your Claude cache lasts 5 min, so every wake is cold; set `prompt_caching: {cache_ttl: auto}` (1h for chat) in config.yaml'
+    exact='the model\'s prompt cache lasts 5 min here, so every wake starts cold'
     assert (exact in out)==tip

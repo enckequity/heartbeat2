@@ -46,7 +46,7 @@ def test_report_problem_skill_is_registered_with_its_description(fake_ctx):
     path = ROOT/'skills/heartbeat2-report-problem/SKILL.md'
     assert path.is_file()
     front = yaml.safe_load(path.read_text().split('---')[1])
-    assert front == {'name': 'heartbeat2-report-problem', 'description': 'HeartBeat 2.0: report a bug or problem'}
+    assert front == {'name': 'heartbeat2-report-problem', 'description': 'Follow-ups: report a bug or problem'}
     assert 'heartbeat2-report-problem' in fake_ctx.skills
     body = path.read_text()
     assert 'do not fire a wake or send a DM to reproduce' in body
@@ -64,7 +64,7 @@ def test_turn_context_never_counts_a_proposal_as_armed(engine):
     engine.policy = replace(engine.policy, agent_can_create='ask_first')
     assert create(engine).get('ok')
     text = context(engine, 'next')
-    assert 'HeartBeat 2.0: 1 awaiting /pulse ok;' in text and 'armed' not in text
+    assert 'Follow-ups: 1 awaiting /pulse ok;' in text and 'armed' not in text
     engine.policy = replace(engine.policy, agent_can_create='yes')
     assert create(engine).get('ok')
-    assert 'HeartBeat 2.0: 1 armed, 1 awaiting /pulse ok;' in context(engine, 'later')
+    assert 'Follow-ups: 1 armed, 1 awaiting /pulse ok;' in context(engine, 'later')

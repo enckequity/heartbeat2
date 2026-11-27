@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from heartbeat2.model import Wake
-from heartbeat2.policy import Policy
+from heartbeat2.policy import Policy, INJECTION_CONFIG
 
 
 def make_wake(**changes):
@@ -62,7 +62,7 @@ def test_I11_I15_I18_I20_creation_gate(changes, reason, clock):
     verdict = Policy.from_settings({}, clock=clock).creation_gate(**kwargs)
     assert not verdict.allowed and verdict.reason == reason
     if reason == "injection_disabled":
-        assert "plugins:\n  entries:\n    heartbeat2:\n      allow_gateway_injection: true" in verdict.detail
+        assert INJECTION_CONFIG in verdict.detail
 
 
 @pytest.mark.parametrize("settings,allowed,reason,status", [

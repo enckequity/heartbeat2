@@ -50,7 +50,7 @@ class FakeClient:
                 w=self.store.get_wake(text.split()[-1]);self.store.cas_wake(w.id,w.status,status='cancelled')
                 reply=w.id+' cancelled · fixture wake'
             elif text == '/pulse on':
-                self.store.cas_session('chat',{'enabled':self.store.get_session('chat').enabled},enabled=True);reply='HeartBeat 2.0 on for this chat.'
+                self.store.cas_session('chat',{'enabled':self.store.get_session('chat').enabled},enabled=True);reply='Follow-ups on for this chat.'
             else: raise AssertionError(text)
             self.message(reply,False,now+1);return m
         self.row('user',text,now,m['id']+9000);result=None

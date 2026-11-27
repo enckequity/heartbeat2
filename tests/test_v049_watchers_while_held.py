@@ -341,7 +341,7 @@ def test_report_back_is_not_agent_mutable(engine):
     hold(engine, 'quiet_hours')
     finish_watch(engine, watch(engine))
     back = report(engine)
-    detail = "A report-back turn is HeartBeat's; it ends on its own."
+    detail = "A report-back turn is built in; it ends on its own."
     for request in [{'action': 'pause'}, {'action': 'cancel'},
                     {'action': 'update', 'trigger': {'kind': 'at', 'at': 'in 1h'}}]:
         result = engine.tool.handle(dict(id=back.id, **request), session_id='sid')

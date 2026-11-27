@@ -66,7 +66,76 @@ def load_plugin_package():
     sys.modules.setdefault("hermes_plugins_test", type(sys)("hermes_plugins_test"))
     sys.modules[name] = module
     spec.loader.exec_module(module)
+    _apply_policy_defaults()
     return module
+
+
+# TeamShift: the fork ships safer Policy defaults (tests/test_teamshift.py covers them). The upstream suite was written
+# against upstream's defaults, so every other test runs with these three restored. Command watchers stay hard off: no
+# default can turn them back on, and the upstream tests for them are removed.
+UPSTREAM_DEFAULTS = {"agent_can_create": "yes", "max_model_wakes_per_day": 24, "daily_cost_limit_usd": 0.0}
+_ACTIVE_DEFAULTS = {}
+_ORIGINAL_DEFAULTS = {}
+
+
+def _policy_classes():
+    import dataclasses
+    for key, module in list(sys.modules.items()):
+        if (key == "heartbeat2.policy" or key.endswith(".heartbeat2.policy")) and dataclasses.is_dataclass(getattr(module, "Policy", None)):
+            yield module.Policy
+
+
+def _set_policy_defaults(cls, values):
+    import dataclasses
+    names = [f.name for f in dataclasses.fields(cls) if f.init]
+    defaults = list(cls.__init__.__defaults__)
+    offset = len(names) - len(defaults)
+    for key, value in values.items():
+        defaults[names.index(key) - offset] = value
+        cls.__dataclass_fields__[key].default = value
+        setattr(cls, key, value)
+    cls.__init__.__defaults__ = tuple(defaults)
+
+
+def _apply_policy_defaults():
+    for cls in _policy_classes():
+        _ORIGINAL_DEFAULTS.setdefault(cls, {k: cls.__dataclass_fields__[k].default for k in UPSTREAM_DEFAULTS})
+        _set_policy_defaults(cls, _ACTIVE_DEFAULTS or _ORIGINAL_DEFAULTS[cls])
+
+
+def _teamshift_skips():
+    skips, reason = {}, ''
+    for line in (Path(__file__).parent/'teamshift_skips.txt').read_text().splitlines():
+        if line.startswith('## '): reason = line[3:]
+        elif line.strip() and not line.startswith('#'): skips[line.strip()] = reason
+    return skips
+
+
+def pytest_collection_modifyitems(config, items):
+    # TeamShift: skip exactly the upstream tests for removed features; a listed id that no longer exists is an error, so the list
+    # cannot go stale silently.
+    skips = _teamshift_skips()
+    collected = {item.nodeid for item in items}
+    for item in items:
+        if item.nodeid in skips: item.add_marker(pytest.mark.skip(reason=skips[item.nodeid]))
+    if not config.args or config.args == [str(Path(__file__).parent)] or config.args == ['tests']:
+        missing = sorted(set(skips) - collected)
+        if missing: raise pytest.UsageError('tests/teamshift_skips.txt lists tests that no longer exist: ' + ', '.join(missing[:5]))
+
+
+@pytest.fixture(autouse=True)
+def upstream_policy_defaults(request):
+    if request.node.path.name == "test_teamshift.py":
+        yield
+        return
+    import heartbeat2.policy  # noqa: F401  (the sys.path copy the unit tests import directly)
+    _ACTIVE_DEFAULTS.update(UPSTREAM_DEFAULTS)
+    _apply_policy_defaults()
+    try:
+        yield
+    finally:
+        _ACTIVE_DEFAULTS.clear()
+        _apply_policy_defaults()
 
 
 @pytest.fixture

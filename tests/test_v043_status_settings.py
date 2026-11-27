@@ -42,15 +42,15 @@ def test_status_names_the_zone_and_its_source(runtime):
     assert 'zone Europe/Paris (plugin setting)' in _status(runtime)
     e.policy = replace(e.policy, timezone='', profile_timezone='Asia/Tokyo')
     text = _status(runtime)
-    assert 'zone Asia/Tokyo (Hermes)' in text and 'pins' not in text
+    assert 'zone Asia/Tokyo (profile)' in text and 'pins' not in text
 
 
 def test_a_plugin_pin_that_differs_from_hermes_is_flagged(runtime):
     e = runtime.get_engine()
     e.policy = replace(e.policy, timezone='Asia/Seoul', profile_timezone='Asia/Bangkok')
     text = _status(runtime)
-    assert "the plugin's `timezone` setting pins Asia/Seoul, while Hermes uses Asia/Bangkok" in text
-    assert 'clear plugins.entries.heartbeat2.settings.timezone' in text
+    assert "the follow-ups `timezone` setting pins Asia/Seoul, while the profile uses Asia/Bangkok" in text
+    assert 'clear the follow-ups `timezone` setting' in text
     e.policy = replace(e.policy, profile_timezone='Asia/Seoul')  # an intentional pin that agrees: no notice
     assert 'pins' not in _status(runtime)
 
@@ -84,7 +84,7 @@ def test_the_desk_shows_headroom_and_the_quiet_window(engine):
 
 def test_the_usage_skill_teaches_the_quiet_default_and_the_owner_commands():
     from pathlib import Path
-    text = (Path(__file__).resolve().parents[1] / 'skills/heartbeat2-usage/SKILL.md').read_text()
+    text = (Path(__file__).resolve().parents[1] / 'skills/follow-ups/SKILL.md').read_text()
     assert 'by default 22:00-08:00' in text
     assert all(c in text for c in ('/pulse quiet off', '/pulse quiet default', 'Focus'))
 
@@ -137,7 +137,7 @@ def test_a_keyless_zone_is_named_for_itself_not_for_the_host(monkeypatch):
     jst = timezone(timedelta(hours=9), 'JST')
     monkeypatch.setitem(sys.modules, 'hermes_time', SimpleNamespace(get_timezone=lambda: jst))
     policy = Policy(timezone='', profile_timezone='')
-    assert policy.timezone_source() == ('JST', 'Hermes') and policy.resolved_timezone() is jst
+    assert policy.timezone_source() == ('JST', 'profile') and policy.resolved_timezone() is jst
     # The system zone is named by the file it was read from.
     monkeypatch.setitem(sys.modules, 'hermes_time', None)
     monkeypatch.delenv('TZ', raising=False)
