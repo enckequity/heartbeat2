@@ -161,4 +161,4 @@ def test_readme_lists_every_setting_and_the_role_commands():
     for row in ('`/pulse role self <charter>`', '`/pulse desk`', '`/pulse budget <id> 3/day`',
                 '`create · list · desk · update'):
         assert row in readme
-    assert 'turn it into a watcher, or finish it' not in (root / 'skills/heartbeat2-usage/SKILL.md').read_text()
+    assert 'turn it into a watcher, or finish it' not in (root / 'skills/follow-ups/SKILL.md').read_text()

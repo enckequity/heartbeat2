@@ -317,7 +317,7 @@ def test_R3_R9_event_docs():
 
 def test_R3_R9_file_skill():
     root=Path(__file__).resolve().parents[1]
-    skill=(root/'skills/heartbeat2-usage/SKILL.md').read_text()
+    skill=(root/'skills/follow-ups/SKILL.md').read_text()
     assert 'relative paths resolve against the profile home' in skill
     for block in re.findall(r'```json\n(.*?)\n```',skill,re.S):
         trigger=json.loads(block).get('trigger',{})

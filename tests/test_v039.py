@@ -312,7 +312,7 @@ def test_refresh_runs_outside_any_transaction(engine, command, verb):
     assert seen and not any(seen)
 
 
-@pytest.mark.parametrize('setup,words', [('off', 'HeartBeat 2.0 is off in settings'), ('paused', 'HeartBeat 2.0 is paused')])
+@pytest.mark.parametrize('setup,words', [('off', 'follow-ups are off in settings'), ('paused', 'follow-ups are paused')])
 def test_preview_reports_profile_off_or_paused(engine, command, setup, words):
     w = arm(engine, 'every')
     if setup == 'off': engine.policy = replace(engine.policy, enabled=False)

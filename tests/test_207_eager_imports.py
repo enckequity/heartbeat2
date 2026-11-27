@@ -59,7 +59,7 @@ def test_swapped_files_stay_inert_after_load_all(tmp_path, mode, expected):
     out = subprocess.run([sys.executable, '-B', '-c', NO_NETWORK + SWAP, str(tmp_path), mode], capture_output=True, text=True,
                          timeout=60, check=True).stdout.splitlines()
     assert out[0] == expected
-    assert out[1].startswith('Upgrade pending: 9.9.9 is installed but ') and out[1].endswith('restart Hermes to finish the upgrade.')
+    assert out[1].startswith('Upgrade pending: 9.9.9 is installed but ') and out[1].endswith('restart the assistant to finish the upgrade.')
 
 
 def test_register_loads_every_module_before_the_runtime(monkeypatch, tmp_path):

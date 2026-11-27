@@ -10,7 +10,7 @@ from test_v0113 import owner_turn
 
 
 SUMMARY = 'Prepared the release notes for the owner.'
-OWNER_HEADER = ("HeartBeat 2.0: while the owner's limits held your messages, your wake turns "
+OWNER_HEADER = ("Follow-ups: while the owner's limits held your messages, your wake turns "
                 'finished these and wanted to tell the owner. In this reply, tell them what still matters, briefly:')
 WAKE_HEADER = ('Held for the owner (their limits held these earlier). '
                'If you message them this turn, include what still matters:')

@@ -21,8 +21,8 @@ ANSWER = 'The local wake completed.'
 ARM = {'action': 'create', 'note': 'local-session fixture', 'owner_asked': True,
        'trigger': {'kind': 'at', 'at': 'in 1 minute'}}
 REFUSALS = {
-    'cli': "Wakes can't run in the Hermes CLI: it doesn't show plugin turns. Use the Desktop app, the TUI or a messaging chat.",
-    'api_server': "Wakes can't run in API-server sessions yet: Hermes drops plugin turns there. Arm it from the Desktop app, the TUI or a messaging chat.",
+    'cli': "Follow-ups can't run in a command-line session: it doesn't show follow-up turns. Use a messaging chat.",
+    'api_server': "Follow-ups can't run in API sessions: follow-up turns are dropped there. Arm it from a messaging chat.",
 }
 
 
@@ -384,10 +384,10 @@ def test_real_local_pulse_commands(tmp_path, monkeypatch, clock, surface, dispat
                 assert await command('status') == 'Send a message in this chat first, then try /pulse again.'
                 assert rig.engine.store.get_session(live.route) is None
                 assert (await _arm(rig, ref))['armed']
-                assert 'HeartBeat 2.0: on' in await command('status')
-                assert await command('off') == 'HeartBeat 2.0 off for this chat.'
+                assert 'Follow-ups: on' in await command('status')
+                assert await command('off') == 'Follow-ups off for this chat.'
                 assert rig.engine.store.get_session(live.route).enabled is False
-                assert 'HeartBeat 2.0: off' in await command('status')
+                assert 'Follow-ups: off' in await command('status')
             finally:
                 await connection.close()
     asyncio.run(run())

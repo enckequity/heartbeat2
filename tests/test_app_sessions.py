@@ -12,9 +12,9 @@ from test_engine import KEY, engine, arm, pending, session, end
 from test_wake_text import records
 
 
-CLI = "Wakes can't run in the Hermes CLI: it doesn't show plugin turns. Use the Desktop app, the TUI or a messaging chat."
-API = "Wakes can't run in API-server sessions yet: Hermes drops plugin turns there. Arm it from the Desktop app, the TUI or a messaging chat."
-OLD = "This Hermes version can't deliver wakes to app sessions. Update Hermes, or use a messaging chat."
+CLI = "Follow-ups can't run in a command-line session: it doesn't show follow-up turns. Use a messaging chat."
+API = "Follow-ups can't run in API sessions: follow-up turns are dropped there. Arm it from a messaging chat."
+OLD = "This version can't deliver follow-ups to app sessions. Use a messaging chat."
 CREATE = dict(action='create', note='Check the task.', trigger={'kind':'at', 'at':'in 1 minute'})
 
 
@@ -264,7 +264,7 @@ def test_commands_use_stored_app_surface(engine, monkeypatch, surface, mode):
             return 'local'
         monkeypatch.setattr(engine.ctx, 'session_surface', resolve, raising=False)
     runtime = SimpleNamespace(get_engine=lambda:engine)
-    assert 'HeartBeat 2.0: on' in commands.handle('status', runtime)
+    assert 'Follow-ups: on' in commands.handle('status', runtime)
     assert engine.store.get_session(KEY).platform == surface
     # Turning a known app chat off remains available even on an incapable host.
     monkeypatch.setattr(policy, 'local_injection_supported', lambda: False)
@@ -353,7 +353,7 @@ def test_desk_bounds_closed_app_rows(engine, monkeypatch):
 
 
 HELD_APP_LINE = ('This app window shows anything you write, so reply with exactly [SILENT] and nothing else, '
-                 'even when you respond with notify=true: HeartBeat keeps the summary, not your reply.')
+                 'even when you respond with notify=true: the summary is kept, not your reply.')
 
 
 @pytest.mark.parametrize('held', ['quiet_hours', 'unanswered', 'daily_message_cap'])

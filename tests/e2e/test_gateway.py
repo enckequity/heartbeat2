@@ -528,7 +528,7 @@ def test_role_takes_its_own_turn(make_rig):
     assert row["state"] == "done" and row["delivered"] == 1, row
     assert len(rig.director.wake_starts) == 1
     opener = rig.director._text(rig.wake_openers()[0]["messages"][-1])
-    assert f"[HeartBeat 2.0 · role {wid} · " in opener and "Your desk:" in opener, opener
+    assert f"[Follow-up · role {wid} · " in opener and "Your desk:" in opener, opener
     assert sum("WAKE-DELIVERED" in t for t in rig.texts()) == 1
 
 
