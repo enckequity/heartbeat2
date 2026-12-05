@@ -18,7 +18,7 @@ import uuid
 from .model import Wake, RECURRING_KINDS, TIME_KINDS, PROBE_KINDS, EVENT_KINDS, agent_authored
 from .policy import LOCAL_SURFACES, MESSAGING_PLATFORMS, deliverable_platform, owner_class, is_owner, is_watcher, one_shot, holds_messages, is_keep_warm, is_direct_chat, sleeps
 from .schedule import time_due, local_day, local_neighbours, parse_duration, next_every, zone
-from . import governor
+from . import governor, proactive
 
 LOG = logging.getLogger('heartbeat2')
 RETRY_DELAYS = (30,60,300,900,3600)
@@ -850,6 +850,12 @@ class Poller:
             if is_watcher(w) or w.trigger_json.get('report_back'):
                 return 'held_daily_cap',True,None
             return cap,False,None
+        # TeamShift (teamshift#6966): one daily budget shared with hyperactive and follow-through. A wake the budget cannot take now is
+        # held, never dropped; it is asked again each tick and goes out when the budget allows (next local day, or after quiet hours).
+        # Silent turns (message holds, keep-warm) send no message and neither count nor wait; the person's own one-time reminders pass.
+        if (not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w))
+                and not proactive.admit(self.policy.resolved_timezone(),now)):
+            return 'held_daily_cap',True,None
         flood=json.loads(self.store.get_meta('injections') or '[]')
         if sum(now-t<60 for t in flood)>=5: return 'global_flood',True,None
         if now<float(self.store.get_meta('not_before:'+o.id) or 0):
@@ -988,6 +994,8 @@ class Poller:
                 from .notifier import end_episode
                 end_episode(self,session.session_key)
             s.set_meta('held_since:'+o.id,'')
+            if not o.force_silent and not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w)):
+                proactive.record(self.policy.resolved_timezone(),self.clock.now())
             s.set_meta('accepted:'+o.id,str(int(s.get_meta('accepted:'+o.id) or 0)+1))
             flood=[t for t in json.loads(s.get_meta('injections') or '[]') if self.clock.now()-t<60]
             s.set_meta('injections',json.dumps(flood+[self.clock.now()]))
