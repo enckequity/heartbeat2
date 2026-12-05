@@ -776,6 +776,12 @@ class Poller:
             return 'daily_message_cap'
         return ''
 
+    def budgeted(self,w,o,message_held):
+        """Does this wake use the workspace's shared daily nudge budget (teamshift#6966)? Silent turns, keep-warm, anything the person
+        set up themselves, and urgent wakes the person let through quiet hours send no budgeted nudge."""
+        return not (message_held or o.force_silent or is_keep_warm(w) or owner_class(w) and (one_shot(w) or is_owner(w))
+                    or w.urgent and self.policy.quiet_hours_urgent)
+
     def gate(self,w,o,s):
         now=self.clock.now()
         if o.state=='pending' and o.held_since is not None and o.error.startswith('held_'):
@@ -853,8 +859,7 @@ class Poller:
         # TeamShift (teamshift#6966): one daily budget shared with hyperactive and follow-through. A wake the budget cannot take now is
         # held, never dropped; it is asked again each tick and goes out when the budget allows (next local day, or after quiet hours).
         # Silent turns (message holds, keep-warm) send no message and neither count nor wait; the person's own one-time reminders pass.
-        if (not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w))
-                and not proactive.admit(self.policy.resolved_timezone(),now)):
+        if self.budgeted(w,o,message_held) and not proactive.admit(self.policy.resolved_timezone(),now):
             return 'held_daily_cap',True,None
         flood=json.loads(self.store.get_meta('injections') or '[]')
         if sum(now-t<60 for t in flood)>=5: return 'global_flood',True,None
@@ -994,7 +999,7 @@ class Poller:
                 from .notifier import end_episode
                 end_episode(self,session.session_key)
             s.set_meta('held_since:'+o.id,'')
-            if not o.force_silent and not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w)):
+            if self.budgeted(w,o,message_held) and not int(s.get_meta('accepted:'+o.id) or 0):   # once per occurrence, not per retry
                 proactive.record(self.policy.resolved_timezone(),self.clock.now())
             s.set_meta('accepted:'+o.id,str(int(s.get_meta('accepted:'+o.id) or 0)+1))
             flood=[t for t in json.loads(s.get_meta('injections') or '[]') if self.clock.now()-t<60]
