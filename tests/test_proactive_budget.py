@@ -96,3 +96,15 @@ def test_a_broken_ledger_never_stops_a_wake(engine, tmp_path, monkeypatch):
     o = pending(engine, w)
     engine.dispatch(o)
     assert len(engine.ctx.calls) == 1
+
+
+def test_urgent_wake_the_person_lets_through_and_their_recurring_wakes_are_not_budgeted(engine, ledger):
+    from datetime import datetime, timezone
+    now = datetime.fromtimestamp(engine.clock.now(), timezone.utc)
+    for _ in range(4):
+        ledger.record('workspace', 'hyperactive', at=now, tz='UTC')
+    engine.policy = replace(engine.policy, quiet_hours_urgent=True)
+    w = arm(engine, creator='agent', urgent=True)
+    assert engine.gate(w, pending(engine, w), engine.store.get_session(KEY))[0] == ''
+    w2 = arm(engine, 'every', creator='user')
+    assert engine.gate(w2, pending(engine, w2, 't:two'), engine.store.get_session(KEY))[0] == ''
