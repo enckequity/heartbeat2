@@ -25,7 +25,7 @@ from .policy import LOCAL_SURFACES, MESSAGING_PLATFORMS, deliverable_platform, o
 from .schedule import time_due, local_day, local_neighbours, parse_duration, next_every, zone
 from .store import (BACKEND_REINJECT_PREFIX, FAILURE_NOTICE_PREFIX, FIRST_ACCEPTED_PREFIX, HEADS_UP_PREFIX,
                     OWNER_HOLDS_PREFIX, OWN_TIME_SCHEDULE_STATUSES, hermes_call)
-from . import governor, serving, tui_probe
+from . import governor, proactive, serving, tui_probe
 from .own_time_file import NOTE_FILE_STATUS, is_config_refusal, note_file_digest, read_note_file
 
 LOG = logging.getLogger('heartbeat2')
@@ -1294,6 +1294,12 @@ class Poller:
             if is_watcher(w) or w.trigger_json.get('report_back'):
                 return 'held_daily_cap',True,None
             return cap,False,None
+        # TeamShift (teamshift#6966): one daily budget shared with hyperactive and follow-through. A wake the budget cannot take now is
+        # held, never dropped; it is asked again each tick and goes out when the budget allows (next local day, or after quiet hours).
+        # Silent turns (message holds, keep-warm) send no message and neither count nor wait; the person's own one-time reminders pass.
+        if (not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w))
+                and not proactive.admit(self.policy.resolved_timezone(),now)):
+            return 'held_daily_cap',True,None
         flood=json.loads(self.store.get_meta('injections') or '[]')
         if sum(now-t<60 for t in flood)>=5: return 'global_flood',True,None
         if now<float(self.store.get_meta('not_before:'+o.id) or 0):
@@ -1449,6 +1455,8 @@ class Poller:
             accepted=False
             self.log.warning('heartbeat2 injection failed: %s',type(exc).__name__)
         if accepted:
+            if not o.force_silent and not message_held and not is_keep_warm(w) and not (owner_class(w) and one_shot(w)):
+                proactive.record(self.policy.resolved_timezone(),self.clock.now())
             if not s.backend:
                 if session.platform in LOCAL_SURFACES:
                     from .notifier import end_episode
