@@ -1525,7 +1525,7 @@ class Poller:
                     middle,reason=hermes_call('note_file')(read_note_file)(note_file,self.ctx._manager)
                 except (Exception, SystemExit) as exc:
                     if is_config_refusal(exc):
-                        middle,reason=None,'Hermes config unavailable'
+                        middle,reason=None,'workspace config unavailable'
                     elif isinstance(exc, SystemExit):
                         raise
                     else:

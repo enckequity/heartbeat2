@@ -94,17 +94,17 @@ def read_note_file(raw, manager):
         workspace = _workspace(manager)
     except (Exception, SystemExit) as exc:
         if is_config_refusal(exc):
-            return None, 'Hermes config unavailable'
+            return None, 'workspace config unavailable'
         if isinstance(exc, SystemExit):
             raise
-        return None, 'Hermes workspace unavailable'
+        return None, 'workspace unavailable'
     if workspace is None:
         return None, 'the terminal runs on another host'
     try:
         workspace = workspace.resolve(strict=True)
         root = workspace.stat()
     except Exception:
-        return None, 'Hermes workspace unavailable'
+        return None, 'workspace unavailable'
     try:
         path = (workspace / raw).resolve(strict=True)
         if not path.is_relative_to(workspace):
@@ -113,7 +113,7 @@ def read_note_file(raw, manager):
         parents = [p.stat() for p in path.parents if p.is_relative_to(workspace)]
         if any(os.path.samestat(home, parent) for home in _hermes_dir_stats(Path(manager.home_path))
                for parent in parents):
-            return None, 'inside the Hermes home'
+            return None, 'inside the assistant\'s home directory'
         check_file_read(path)
         before = path.stat()
         if not stat.S_ISREG(before.st_mode):

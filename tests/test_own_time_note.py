@@ -250,7 +250,7 @@ def test_note_file_protects_the_profile_by_directory_identity(engine, note_works
     engine.dispatch(pending(engine, own(engine)))
     assert 'Inline fallback.' in engine.ctx.calls[-1][0]
     [line] = note_status(engine)
-    assert 'inside the Hermes home' in line
+    assert "inside the assistant's home directory" in line
 
 
 def test_note_file_falls_back_when_unreadable(engine, note_workspace, monkeypatch):
@@ -499,7 +499,7 @@ def test_note_file_hermes_home_boundaries(engine, note_workspace, tmp_path, monk
     path.write_text('Fixture note.', encoding='utf-8')
     if path != requested:
         requested.symlink_to(path)
-    expected = ('Fixture note.', '') if allowed else (None, 'inside the Hermes home')
+    expected = ('Fixture note.', '') if allowed else (None, "inside the assistant's home directory")
     assert read_note_file(str(requested), engine.ctx._manager) == expected
 
 
@@ -519,7 +519,7 @@ def test_note_file_uses_hermes_root_resolver(engine, note_workspace, tmp_path, m
     monkeypatch.setitem(sys.modules, 'hermes_constants', constants)
     monkeypatch.setattr(sys.modules['agent.runtime_cwd'], 'resolve_agent_cwd', lambda: tmp_path)
     assert read_note_file('custom-hermes-root/config.yaml', engine.ctx._manager) == (
-        None, 'inside the Hermes home',
+        None, "inside the assistant's home directory",
     )
 
 
@@ -547,7 +547,7 @@ def test_config_refusal_keeps_poller_running(engine, multiplex_scope, monkeypatc
     engine.tick()
     assert 'Inline fallback.' in engine.ctx.calls[-1][0]
     assert note_status(engine) == [
-        'Own time note file: Hermes config unavailable; using the inline note or default.',
+        'Own time note file: workspace config unavailable; using the inline note or default.',
     ]
 
 
@@ -560,7 +560,7 @@ def test_note_file_reports_other_workspace_exceptions(engine, multiplex_scope, m
     engine.dispatch(pending(engine, own(engine)))
     assert 'Inline fallback.' in engine.ctx.calls[-1][0]
     assert note_status(engine) == [
-        'Own time note file: Hermes workspace unavailable; using the inline note or default.',
+        'Own time note file: workspace unavailable; using the inline note or default.',
     ]
 
 

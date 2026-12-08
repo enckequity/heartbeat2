@@ -759,7 +759,7 @@ class Intake:
                     and not (isinstance(row,dict) and row.get('display_kind'))):
                 from .notifier import rearm_failed_wake
                 if title:=rearm_failed_wake(e,key,session_id):
-                    lines.append(f"HeartBeat re-queued '{title}'; it runs as its own turn next, so only acknowledge.")
+                    lines.append(f"Follow-ups re-queued '{title}'; it runs as its own turn next, so only acknowledge.")
             if not s.get_meta('human_context:'+key): return {'context':lines[0]} if lines else None
             s.set_meta('human_context:'+key,'')
             from .desk import held_report_lines

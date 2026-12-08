@@ -9,11 +9,11 @@ import weakref
 from .model import Wake, Session
 
 TELEGRAM_GROUP_TYPES = frozenset({'group', 'forum', 'supergroup'})
-UNGRANTED = 'HeartBeat is off in this chat. The owner can allow it here with /pulse allow here.'
+UNGRANTED = 'Follow-ups are off in this chat. The owner can allow them here with /pulse allow here.'
 TOOL_HINT = 'Ask the owner to type /pulse allow here in this chat.'
 GROUP_ONLY = 'Use this in the group or topic you want to allow.'
-OWNER_ONLY = 'Only the owner can allow HeartBeat here.'
-ADMIN_LIST_HINT = OWNER_ONLY + " In Hermes, add the owner's Telegram id to group_allow_admin_from."
+OWNER_ONLY = 'Only the owner can allow follow-ups here.'
+ADMIN_LIST_HINT = OWNER_ONLY + " In the workspace settings, add the owner's Telegram id to group_allow_admin_from."
 UNKNOWN_THREAD = 'none-observed'
 _COMMAND = re.compile(r'^/pulse(?:@([a-z0-9_]+))?\s+(allow|revoke)\s+here\s*$', re.I)
 _invocation = ContextVar('heartbeat2_grant_invocation', default=None)

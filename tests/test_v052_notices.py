@@ -28,7 +28,7 @@ def again(engine):
 
 
 def requeued(title):
-    return {'context': f"HeartBeat re-queued '{title}'; it runs as its own turn next, so only acknowledge."}
+    return {'context': f"Follow-ups re-queued '{title}'; it runs as its own turn next, so only acknowledge."}
 
 
 @pytest.mark.parametrize('cause', ['no_session_end', 'restart'])

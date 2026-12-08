@@ -336,7 +336,7 @@ class PulseRig:
         row = self.wait(terminal, f"{wid} settles as {states}", 110)
         self.gateway.wait_idle(timeout=30)
         # /pulse status orders behind final send without changing human accounting.
-        self.owner("/pulse status", "HeartBeat 2.0:")
+        self.owner("/pulse status", "Follow-ups:")
         return row
 
     def human_once(self, before_events, before_human, unanswered=0):

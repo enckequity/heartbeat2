@@ -30,7 +30,7 @@ CHAT = 'fixture-app-chat'
 ARM = {'action': 'create', 'note': 'Check the task.', 'trigger': {'kind': 'at', 'at': 'in 1 minute'}}
 RECEIPT = ('Fires while the app has this chat open; if it is closed when due, '
            'it fires once when the chat is open again.')
-OTHER_WINDOW = ('Another Hermes app window on this profile delivers wakes right now; '
+OTHER_WINDOW = ('Another app window on this profile delivers wakes right now; '
                 'this wake waits until that one closes.')
 
 
@@ -140,11 +140,11 @@ def test_backend_commands_control_unstamped_gateway_work(hosts, monkeypatch):
                         platform='desktop', chat_type='dm', next_due_at=gateway.clock.now()+600))
     bind(monkeypatch, backend, CHAT, platform='local')
     runtime = SimpleNamespace(get_engine=lambda: backend, _other_engine=None)
-    assert commands.handle('off', runtime) == 'HeartBeat 2.0 off for this chat.'
+    assert commands.handle('off', runtime) == 'Follow-ups off for this chat.'
     assert not db.get_session(CHAT).enabled
     assert 'legacy active' in commands.handle('status', runtime)
     assert 'legacy active' in commands.handle('list', runtime)
-    assert commands.handle('on', runtime) == 'HeartBeat 2.0 on for this chat.'
+    assert commands.handle('on', runtime) == 'Follow-ups on for this chat.'
     assert db.get_session(CHAT).enabled
     assert commands.handle('add in 1m Check the task.', runtime) == tool.APP_BACKEND_REFUSAL
     assert db.get_meta('host:' + CHAT) is None
@@ -270,8 +270,8 @@ def test_backend_command_cannot_resume_stored_own_time(hosts, monkeypatch):
 
 
 @pytest.mark.parametrize('action,expected', [
-    ('off', 'HeartBeat 2.0 off'), ('on', 'HeartBeat 2.0 on'),
-    ('status', 'HeartBeat 2.0'), ('list', 'No wakes'),
+    ('off', 'Follow-ups off'), ('on', 'Follow-ups on'),
+    ('status', 'Follow-ups:'), ('list', 'No wakes'),
     ('add in 1m Check the task.', 'own backend'), ('resume all', 'own backend'),
 ])
 def test_unserved_app_command_only_refuses_arming(hosts, monkeypatch, action, expected):
@@ -1475,7 +1475,7 @@ def test_backend_injector_refused_notice_keeps_closed_window_timing_and_text(hos
     backend.clock.advance(1)
     backend.notifications.tick(backend)
     assert backend.notifications.idle.wait(2)
-    assert sends == [('owner', "HeartBeat: 1 wake(s) in default's Desktop chat have been waiting since 12:01 UTC "
+    assert sends == [('owner', "Follow-ups: 1 wake(s) in default's Desktop chat have been waiting since 12:01 UTC "
                                "because the app window is closed. Open that chat to let them run.")]
 
 

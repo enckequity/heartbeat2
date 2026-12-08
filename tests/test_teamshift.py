@@ -58,6 +58,8 @@ def test_only_the_follow_ups_skill_ships_and_registers(fake_ctx):
 
 def test_customer_visible_text_is_neutral():
     texts = [MANIFEST['description'], (ROOT/'skills/follow-ups/SKILL.md').read_text(), commands.HELP]
+    from heartbeat2 import grants, tool
+    texts += [grants.UNGRANTED, grants.ADMIN_LIST_HINT, tool.APP_BACKEND_REFUSAL, tool.OTHER_BACKEND_WINDOW]
     texts += [str(v.get('label', '')) + ' ' + str(v.get('description', '')) for v in SETTINGS.values()]
     for text in texts:
         for name in ('HeartBeat', 'Hermes', 'Electric Sheep', 'Claude', 'OpenAI'):

@@ -160,7 +160,7 @@ def test_branch_then_rotate(hosts, lineage, monkeypatch, enabled):
     bind(monkeypatch, e, branch)
     wid = arm(e)
     if not enabled:
-        assert pulse(e, 'off') == 'HeartBeat 2.0 off for this chat.'
+        assert pulse(e, 'off') == 'Follow-ups off for this chat.'
     lineage.child(branch, tip)
     bind(monkeypatch, e, tip)
 
@@ -253,7 +253,7 @@ def test_restrictions_survive_rotation(hosts, lineage, monkeypatch, setting, spl
     bind(monkeypatch, e, K0)
     wid = arm(e)
     if setting == 'off':
-        assert pulse(e, 'off') == 'HeartBeat 2.0 off for this chat.'
+        assert pulse(e, 'off') == 'Follow-ups off for this chat.'
     else:
         assert e.store.cas_session(K0, {'paused_until': None}, paused_until=e.clock.now() + 600)
         assert 'paused' in pulse(e, 'pause ' + wid).lower()
@@ -271,7 +271,7 @@ def test_restrictions_survive_rotation(hosts, lineage, monkeypatch, setting, spl
     assert e.store.get_session(K1) is None
     if setting == 'off':
         assert not e.store.get_session(K0).enabled
-        assert pulse(e, 'on') == 'HeartBeat 2.0 on for this chat.'
+        assert pulse(e, 'on') == 'Follow-ups on for this chat.'
         assert e.store.get_session(K0).enabled
     else:
         assert e.store.get_session(K0).paused_until > e.clock.now()

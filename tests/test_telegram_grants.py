@@ -15,8 +15,8 @@ from heartbeat2.model import Session, Wake
 from heartbeat2.store import Store
 from test_engine import engine
 
-OFF = 'HeartBeat is off in this chat. The owner can allow it here with /pulse allow here.'
-OWNER = 'Only the owner can allow HeartBeat here.'
+OFF = 'Follow-ups are off in this chat. The owner can allow them here with /pulse allow here.'
+OWNER = 'Only the owner can allow follow-ups here.'
 GROUP = 'Use this in the group or topic you want to allow.'
 CHAT = '-10001234'
 
@@ -142,7 +142,7 @@ def test_owner_proof_refuses_without_writing(rig, overrides, answer):
 
 def test_gating_off_even_when_hermes_is_admin_returns_true(rig):
     rig.gating = False
-    assert rig.send() == OWNER + " In Hermes, add the owner's Telegram id to group_allow_admin_from."
+    assert rig.send() == OWNER + " In the workspace settings, add the owner's Telegram id to group_allow_admin_from."
     assert rig.metadata() == {}
 
 
@@ -157,7 +157,7 @@ def test_exact_topic_scope_at_creation_dispatch_and_own_time(rig):
     e = rig.engine
     e.policy = replace(e.policy, own_time_hours=4)
     assert 'now on' in rig.send()
-    assert 'HeartBeat 2.0:' in rig.status()
+    assert 'Follow-ups:' in rig.status()
     assert rig.arm()['ok']
     wa = rig.wake()
     oa = e.store.add_occurrence(wa.id, 'due-a')
@@ -183,12 +183,12 @@ def test_unthreaded_members_general_and_legacy_routes(rig):
     assert 'now on' in rig.send(thread=None)
     for participant in ('61', '62', '63'):
         key = f'agent:main:telegram:group:{CHAT}:{participant}'
-        assert 'HeartBeat 2.0:' in rig.status(None, key=key)
+        assert 'Follow-ups:' in rig.status(None, key=key)
         assert e.store.get_session(key).thread_id == ''
         assert rig.arm()['ok']
     assert rig.status('1') == OFF
     assert 'now on' in rig.send(thread='1')
-    assert 'HeartBeat 2.0:' in rig.status('1')
+    assert 'Follow-ups:' in rig.status('1')
     assert f'grant:telegram:{CHAT}:1' in rig.metadata()
     legacy = Session('old-key', 'telegram', 'group', CHAT, 'sid')
     e.store.upsert_session(legacy)
@@ -265,7 +265,7 @@ def test_dm_only_off_first_status_preserves_in_flight_file_probe(rig, tmp_path, 
     try:
         assert started.wait(5)
         before_status = e.store.get_wake(wake.id)
-        assert 'HeartBeat 2.0:' in rig.status()
+        assert 'Follow-ups:' in rig.status()
         after_status = e.store.get_wake(wake.id)
         assert e.store.get_session(key).thread_id == '11'
     finally:
@@ -290,7 +290,7 @@ def test_old_revoke_does_not_skip_probe_when_thread_observed_before_worker_start
     start_probe = e._start_probe
 
     def observe_then_start(job):
-        assert 'HeartBeat 2.0:' in rig.status()
+        assert 'Follow-ups:' in rig.status()
         assert e.store.get_session(key).thread_id == '11'
         return start_probe(job)
 
@@ -466,7 +466,7 @@ def test_revoke_when_already_off_records_only_newest_receipt(rig):
 def test_receipt_and_redelivery_after_revoke(rig):
     rig.engine.ctx.allowed = False
     receipt = rig.send(mid=100)
-    for text in ('only here', 'arm wakes and watchers', 'paid keep-warm', 'owner here', '/pulse off',
+    for text in ('only here', 'arm wakes and watchers', 'turning on own time', 'owner here', '/pulse off',
                  'sender\'s own items', 'main chat', 'Wakes stay off until gateway injection is turned on',
                  'through the agent', 'admins', 'allows pulse for users'):
         assert text in receipt

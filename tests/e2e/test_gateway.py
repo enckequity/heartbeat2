@@ -66,7 +66,7 @@ def test_owner_at_wake_delivers_once(make_rig):
     due_at = next(w['next_due_at'] for w in rig.rows('wakes') if w['id'] == wid)
     before = rig.visible_ids()
     row = rig.settled(wid)
-    shown = [s for s in rig.new_visible(before) if "HeartBeat 2.0:" not in s]
+    shown = [s for s in rig.new_visible(before) if "Follow-ups:" not in s]
     assert len(shown) == 1 and "WAKE-DELIVERED" in shown[0], shown
     assert row["state"] == "done" and row["delivered"] == 1, row
     assert len(rig.director.wake_starts) == 1
@@ -106,7 +106,7 @@ def test_silent_verdict_shows_nothing(make_rig, loud):
     rig.assert_tools_ok()
     assert row["state"] == "done" and row["outcome"] == "no_change", row
     assert row["notify"] == 0 and row["delivered"] == 0, row
-    shown = [t for t in rig.new_visible(before) if "HeartBeat 2.0:" not in t]
+    shown = [t for t in rig.new_visible(before) if "Follow-ups:" not in t]
     if loud:
         # README "Silence covers the final reply": with tool progress on, Hermes may
         # post its own progress bubble for the wake's pulse call (timing-dependent;
@@ -571,7 +571,7 @@ def test_role_hands_off_to_another_role(make_rig):
     assert "Handed off to you by another role in this chat" in mine[0], mine[0]
     assert f"({source}): E2E research result" in mine[0], mine[0]
     assert rig.rows("meta", "WHERE key=?", ("handoff_in:" + target,))[0]["value"] == "[]"
-    shown = [t for t in rig.new_visible(shown_before) if "HeartBeat 2.0:" not in t and source not in t]
+    shown = [t for t in rig.new_visible(shown_before) if "Follow-ups:" not in t and source not in t]
     assert shown == [], shown
 
 
@@ -606,5 +606,5 @@ def test_pulse_through_tool_search_bridge(make_rig):
     assert row["state"] == "done" and row["outcome"] == "no_change", row
     assert row["notify"] == 0 and row["delivered"] == 0, row
     assert "tool_call" in _tool_names(rig.wake_openers()[0])
-    shown = [t for t in rig.new_visible(shown_before) if "HeartBeat 2.0:" not in t]
+    shown = [t for t in rig.new_visible(shown_before) if "Follow-ups:" not in t]
     assert shown == [], shown

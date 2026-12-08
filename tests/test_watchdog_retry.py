@@ -98,7 +98,7 @@ def test_again_rearms_once(reminder, message, age, rearm):
     e.clock.advance(age)
     for turn in ('owner', 'duplicate'):
         result = e.intake.pre_llm_call(session_id=CHAT, turn_id=turn, user_message=message)
-        context = "HeartBeat re-queued 'A reminder'; it runs as its own turn next, so only acknowledge."
+        context = "Follow-ups re-queued 'A reminder'; it runs as its own turn next, so only acknowledge."
         assert result == ({'context': context} if rearm and turn=='owner' else None)
         e.intake.on_session_end(session_id=CHAT, turn_id=turn)
         e.tick()
@@ -115,7 +115,7 @@ def test_again_rearms_once_at_compression_tip(reminder):
     e.compression_tip = lambda sid: 'tip' if sid == CHAT else sid
 
     result = e.intake.pre_llm_call(session_id='tip', turn_id='owner', user_message='again')
-    assert result == {'context': "HeartBeat re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
+    assert result == {'context': "Follow-ups re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
     rearmed, = e.store.list_wakes(CHAT, status='active')
     assert rearmed.armed_session_id == 'tip'
     assert e.store.get_wake(wid).armed_session_id == CHAT
@@ -138,7 +138,7 @@ def test_again_rearms_at_final_compression_tip(reminder):
     e.intake.on_session_end(session_id='tip1', turn_id='intermediate')
 
     result = e.intake.pre_llm_call(session_id='tip2', turn_id='owner', user_message='again')
-    assert result == {'context': "HeartBeat re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
+    assert result == {'context': "Follow-ups re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
     rearmed, = e.store.list_wakes(CHAT, status='active')
     assert rearmed.armed_session_id == 'tip2'
 
@@ -181,7 +181,7 @@ def test_again_keeps_exact_match_with_unknown_compression_tip(reminder):
     e.intake.on_session_end(session_id='tip', turn_id='unknown')
 
     result = e.intake.pre_llm_call(session_id=CHAT, turn_id='owner', user_message='again')
-    assert result == {'context': "HeartBeat re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
+    assert result == {'context': "Follow-ups re-queued 'Reminder'; it runs as its own turn next, so only acknowledge."}
     rearmed, = e.store.list_wakes(CHAT, status='active')
     assert rearmed.armed_session_id == CHAT
 

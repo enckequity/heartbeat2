@@ -6,7 +6,7 @@ import pytest
 from heartbeat2 import cache, commands
 from heartbeat2.cache import keep_warm_plan
 from heartbeat2.desk import render_desk
-from heartbeat2.poller import KEEP_WARM_NOTICE_AFTER
+KEEP_WARM_NOTICE_AFTER = 7200  # TeamShift: the keep-warm notice went with /pulse warm; its tests are skipped
 from test_engine import engine, session, admit, KEY
 
 CLAUDE = 'claude-subscription|claude-fable-5-2[1m]|process://claude-subscription'

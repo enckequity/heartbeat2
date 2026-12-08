@@ -418,7 +418,7 @@ def _grant_command(runtime, action, proof, source):
         if mid <= receipt.get('message_id', 0):
             return 'This command predates the last revoke. Send a new /pulse command.'
         if action == 'allow':
-            if existing is not None: return 'HeartBeat is already allowed here.'
+            if existing is not None: return 'Follow-ups are already allowed here.'
             grant = {'at': engine.clock.now(), 'by': 'group_admin'}
             if source.chat_name: grant['title'] = source.chat_name
             if source.chat_topic: grant['topic'] = source.chat_topic
@@ -452,15 +452,15 @@ def _grant_command(runtime, action, proof, source):
                 claimed += counts['claimed']
     engine.signal()
     if action == 'revoke':
-        status = 'HeartBeat is already off in this chat.' if existing is None else 'HeartBeat grant revoked here.'
+        status = 'Follow-ups are already off in this chat.' if existing is None else 'Follow-ups grant revoked here.'
         return (f'{status} Cancelled {pending} pending occurrences and fenced {claimed} queued turns. '
-                f'Cleared own time and keep-warm opt-ins for {len(sessions)} sessions. An already-started reply may finish.')
-    return ('HeartBeat is now on in this chat (only here). People here can arm wakes and watchers through the agent. '
-            'Hermes limits /pulse commands, including turning on own time, to group admins unless '
-            'the operator allows pulse for users. HeartBeat treats them as the owner here.\n'
+                f'Cleared own time opt-ins for {len(sessions)} sessions. An already-started reply may finish.')
+    return ('Follow-ups are now on in this chat (only here). People here can arm wakes and watchers through the agent. '
+            'The workspace limits /pulse commands, including turning on own time, to group admins unless '
+            'the operator allows pulse for users. Follow-ups treat them as the owner here.\n'
             "In a group without topics, /pulse off stops only the sender's own items with the default per-person sessions. "
             "The owner's /pulse revoke here stops the whole chat.\n"
-            'If Telegram rejects this topic when a wake is sent, Hermes may post it in the main chat.'
+            'If Telegram rejects this topic when a wake is sent, it may be posted in the main chat.'
             + ('' if engine.injection_allowed() else '\nWakes stay off until gateway injection is turned on.'))
 
 

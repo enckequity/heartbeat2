@@ -89,12 +89,12 @@ config_schema:
     type: str
     default: ""
     label: "Own time note file"
-    description: "Path inside the Hermes workspace. Read when own time fires. A readable file up to 8 KiB overrides the inline note."
+    description: "Path inside the workspace. Read when own time fires. A readable file up to 8 KiB overrides the inline note."
   own_time_playbox:
     type: str
     default: ""
     label: "Own time playbox"
-    description: "Name up to 5 comma-separated paths, up to 200 characters each, in the own-time note. HeartBeat only mentions them."
+    description: "Name up to 5 comma-separated paths, up to 200 characters each, in the own-time note. Follow-ups only mention them."
   daily_cost_limit_usd:
     type: number
     default: 1.00

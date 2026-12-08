@@ -118,12 +118,12 @@ def filter_text(w, limit=None):
     return text
 
 
-APP_BACKEND_REFUSAL = ("Wakes can't run in this Desktop chat yet: it's served by the Desktop app's own backend (hermes serve), "
-                       "where HeartBeat's scheduler doesn't run and Hermes gives plugins no session platform (heartbeat2#233). "
+APP_BACKEND_REFUSAL = ("Wakes can't run in this Desktop chat yet: it's served by the Desktop app's own backend, "
+                       "where the follow-ups scheduler doesn't run. "
                        "Arm the wake from a messaging chat on this profile.")
 APP_BACKEND_RECEIPT = ('Fires while the app has this chat open; if it is closed when due, '
                        'it fires once when the chat is open again.')
-OTHER_BACKEND_WINDOW = ('Another Hermes app window on this profile delivers wakes right now; '
+OTHER_BACKEND_WINDOW = ('Another app window on this profile delivers wakes right now; '
                         'this wake waits until that one closes.')
 
 
