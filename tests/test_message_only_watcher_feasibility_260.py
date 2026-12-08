@@ -10,7 +10,8 @@ from test_engine import KEY, arm, end, engine, session, start
 from test_v0114 import command, create, night, receipt
 
 
-WATCH = {'kind':'command', 'command':['git','status'], 'deadline':'in 1h'}
+# TeamShift: a file watcher stands in for upstream's command watcher, which this build removes.
+WATCH = {'kind':'file', 'path':__file__, 'deadline':'in 1h'}
 EXPIRY = {'expires':'in 2h'}
 
 
@@ -52,7 +53,7 @@ def test_folded_all_day_quiet_only_blocks_the_owner_watcher(engine):
     assert result.get('ok') and result['armed'], result
     assert 'Quiet hours hold its messages all day.' in receipt(result)
 
-    owner_wake = Wake(KEY, 'Check the report.', 'command', creator='user')
+    owner_wake = Wake(KEY, 'Check the report.', 'file', creator='user')
     with pytest.raises(Infeasible, match='deadline held by quiet hours all day'):
         engine.tool.prepare(owner_wake, {'trigger':WATCH, 'until':EXPIRY})
 
@@ -60,7 +61,7 @@ def test_folded_all_day_quiet_only_blocks_the_owner_watcher(engine):
 @pytest.mark.parametrize('action', ['update', 'resume', 'keep', 'slow'])
 def test_existing_agent_watcher_can_be_changed_during_quiet_hours(engine, command, action):
     now = night(engine, 22)
-    wake = arm(engine, 'command', deadline_at=now+3600, expires_at=now+7200,
+    wake = arm(engine, 'file', deadline_at=now+3600, expires_at=now+7200,
                trigger_json=WATCH, status='active' if action == 'update' else 'paused',
                status_reason='governor:fixture' if action in {'keep', 'slow'} else '')
 
@@ -81,7 +82,7 @@ def test_existing_agent_watcher_can_be_changed_during_quiet_hours(engine, comman
 
 def test_governor_keep_still_refuses_an_expired_agent_watcher(engine, command):
     now = engine.clock.now()
-    wake = arm(engine, 'command', deadline_at=now+3600, expires_at=now+7200,
+    wake = arm(engine, 'file', deadline_at=now+3600, expires_at=now+7200,
                trigger_json=WATCH, status='paused', status_reason='governor:fixture')
     engine.clock.advance(3*3600)
 

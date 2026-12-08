@@ -108,3 +108,22 @@ def test_urgent_wake_the_person_lets_through_and_their_recurring_wakes_are_not_b
     assert engine.gate(w, pending(engine, w), engine.store.get_session(KEY))[0] == ''
     w2 = arm(engine, 'every', creator='user')
     assert engine.gate(w2, pending(engine, w2, 't:two'), engine.store.get_session(KEY))[0] == ''
+
+
+def test_a_redelivered_occurrence_counts_once(engine, ledger):
+    """A group owner hold and an app-backend resend reset accepted:<id>; the nudge was still counted once (teamshift#9256)."""
+    from datetime import datetime, timezone
+    today = datetime.fromtimestamp(engine.clock.now(), timezone.utc).date().isoformat()
+    w = arm(engine, creator='agent')
+    o = pending(engine, w)
+    engine.dispatch(o)
+    assert len(engine.ctx.calls) == 1
+    claimed = engine.store.get_occurrence(w.id, o.dedupe_key)
+    assert engine.store.refund(w.id, o.dedupe_key, attempt=claimed.attempt)   # handed back for another delivery
+    engine.store.set_meta('accepted:' + o.id, '0')          # what both reset paths do before the occurrence goes out again
+    engine.clock.advance(3600)
+    again = engine.store.get_occurrence(w.id, o.dedupe_key)
+    assert engine.gate(w, again, engine.store.get_session(KEY))[0] == ''
+    engine.dispatch(again)
+    assert len(engine.ctx.calls) == 2
+    assert json.load(open(ledger._path()))[today]['heartbeat2'] == 1

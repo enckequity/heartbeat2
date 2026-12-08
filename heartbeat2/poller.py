@@ -24,7 +24,7 @@ from .grants import armed_thread, destination_changed, dm_only_refuses, grant_sc
 from .policy import LOCAL_SURFACES, MESSAGING_PLATFORMS, deliverable_platform, owner_class, agreed_watcher, is_owner, is_watcher, one_shot, holds_messages, is_keep_warm, is_direct_chat, sleeps
 from .schedule import time_due, local_day, local_neighbours, parse_duration, next_every, zone
 from .store import (BACKEND_REINJECT_PREFIX, FAILURE_NOTICE_PREFIX, FIRST_ACCEPTED_PREFIX, HEADS_UP_PREFIX,
-                    OWNER_HOLDS_PREFIX, OWN_TIME_SCHEDULE_STATUSES, hermes_call)
+                    NUDGE_RECORDED_PREFIX, OWNER_HOLDS_PREFIX, OWN_TIME_SCHEDULE_STATUSES, hermes_call)
 from . import governor, proactive, serving, tui_probe
 from .own_time_file import NOTE_FILE_STATUS, is_config_refusal, note_file_digest, read_note_file
 
@@ -1460,7 +1460,9 @@ class Poller:
             accepted=False
             self.log.warning('heartbeat2 injection failed: %s',type(exc).__name__)
         if accepted:
-            if self.budgeted(w,o,message_held) and not int(s.get_meta('accepted:'+o.id) or 0):   # once per occurrence, not per retry
+            # Once per occurrence: its own marker, because a group owner hold and an app-backend resend reset accepted:.
+            if self.budgeted(w,o,message_held) and not s.get_meta(NUDGE_RECORDED_PREFIX+o.id):
+                s.set_meta(NUDGE_RECORDED_PREFIX+o.id,'1')
                 proactive.record(self.policy.resolved_timezone(),self.clock.now())
             if not s.backend:
                 if session.platform in LOCAL_SURFACES:

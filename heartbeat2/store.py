@@ -210,7 +210,8 @@ FAILURE_NOTICE_PREFIX = 'failure_notice:'
 HEADS_UP_PREFIX = 'headsup:'
 FIRST_ACCEPTED_PREFIX = 'first_accepted_at:'
 OWNER_HOLDS_PREFIX = 'owner_holds:'
-OCCURRENCE_META_PREFIXES = ('accepted:', 'engaged:', 'governed:', 'handoff_shown:', HEADS_UP_PREFIX, 'held_since:', 'ignored:', 'inject_failures:',
+NUDGE_RECORDED_PREFIX = 'nudge_recorded:'  # TeamShift (teamshift#6966): this occurrence was counted against the shared nudge budget
+OCCURRENCE_META_PREFIXES = (NUDGE_RECORDED_PREFIX, 'accepted:', 'engaged:', 'governed:', 'handoff_shown:', HEADS_UP_PREFIX, 'held_since:', 'ignored:', 'inject_failures:',
                             'model_refunded:', 'not_before:', 'provider_error:', 'provider_error_at:', 'provider_trial:',
                             'recovered:', 'report_shown:', 'spend:',
                             'stop_hint_offered:', 'supersede_on_refund:', BACKEND_REINJECT_PREFIX, FAILURE_NOTICE_PREFIX,
